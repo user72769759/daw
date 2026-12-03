@@ -116,7 +116,7 @@ dialog.wide{width:min(900px,96vw)}
 
 <main class="arr" id="arr"><div class="heads" id="heads"></div><div class="cvw" id="cvw"><canvas id="cv"></canvas></div></main>
 
-<div class="hsr"><button id="addtr">+ 트랙</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span class="keys">Space 재생 · S 자르기 · Ctrl+D 복제 · Del 삭제 · Ctrl+Z 되돌리기 · Ctrl+휠 확대 · Shift+휠 이동</span></div>
+<div class="hsr"><button id="addtr">+ 트랙</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span class="keys">Space 재생 · S 자르기 · ⌘C 복사 · ⌘V 붙여넣기 · ⌘X 삭제 · ⌘D 복제 · ⌘Z 되돌리기 · ⌘+휠 확대 · Shift+휠 이동</span></div>
 
 <section class="lib">
   <div class="lh"><h2>샘플</h2><p>카드를 타임라인으로 끌어다 놓거나 ‘트랙에 추가’를 누르면 클립이 됩니다. 처음 보이는 두 루프는 바로 들어볼 수 있게 자동으로 만든 예시 소리예요.</p><button id="bounce">믹스를 샘플로</button></div>
@@ -294,6 +294,8 @@ function addClip(sid,ti,start,exact){const s=samples.get(sid);if(!s)return;ti=Ma
   const at=exact?start:snapT(start),fb=s.first||0,st=Math.max(0,at-fb),off=st-(at-fb);
   const c={id:uid(),tid:S.tracks[ti].id,sid,start:st,offset:off,len:s.buf.duration-off};S.clips.push(c);S.sel=c.id;S.cur=ti;markCur();restart()}
 function split(){const c=sel(),t=S.ph;if(!c)return toast('자를 클립을 먼저 고르세요');if(t<=c.start+.01||t>=c.start+c.len-.01)return toast('재생 헤드를 클립 안에 두고 S를 누르세요');push();const d=t-c.start,n={...c,id:uid(),start:t,offset:c.offset+d,len:c.len-d};c.len=d;S.clips.push(n);S.sel=n.id;restart()}
+let clip=null;
+function paste(){const ti=Math.max(0,Math.min(S.tracks.length-1,S.cur));push();const n={...clip,id:uid(),tid:S.tracks[ti].id,start:Math.max(0,snapT(S.ph))};S.clips.push(n);S.sel=n.id;if(!S.playing){S.ph=n.start+n.len;clock()}restart()}
 function dup(){const c=sel();if(!c)return;push();const n={...c,id:uid(),start:c.start+c.len};S.clips.push(n);S.sel=n.id;restart()}
 let drag=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -321,6 +323,9 @@ addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=ra
   else if(k==='home')seek(0);
   else if(mod&&k==='z'){e.preventDefault();undo()}
   else if(mod&&k==='d'){e.preventDefault();dup()}
+  else if(mod&&k==='c'){const c=sel();if(c){e.preventDefault();clip={...c};toast('클립 복사함')}}
+  else if(mod&&k==='x'){const c=sel();if(c){e.preventDefault();clip={...c};push();S.clips=S.clips.filter(x=>x!==c);S.sel=null;restart();toast('클립 삭제함 (Cmd+V로 붙여넣기 가능)')}}
+  else if(mod&&k==='v'){if(clip&&samples.has(clip.sid)){e.preventDefault();paste()}}
   else if(!mod&&k==='s')split();
   else if(k==='delete'||k==='backspace'){const c=sel();if(c){e.preventDefault();push();S.clips=S.clips.filter(x=>x!==c);S.sel=null;restart()}}});
 
