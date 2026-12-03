@@ -32,6 +32,7 @@ input[type=range]{accent-color:var(--acc)}
 .tp,.io{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .io{margin-left:auto}
 #play{min-width:86px;justify-content:center}
+#tap{min-width:84px;justify-content:center;font-variant-numeric:tabular-nums}#tap.hit{transform:scale(.94)}
 #clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;min-width:178px;padding:0 6px}
 #clock small{font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
 .f{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
@@ -107,7 +108,7 @@ dialog.wide{width:min(900px,96vw)}
     <button id="home" title="처음으로 (Home)" aria-label="처음으로"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="2" width="2" height="10" fill="currentColor"/><path d="M13 2v10L4 7z" fill="currentColor"/></svg></button>
     <button id="play" class="pri" title="재생 / 정지 (Space)">재생</button>
     <output id="clock">1.1</output>
-    <label class="f">BPM <input id="bpm" type="number" min="40" max="260" step="0.1" value="120"></label>
+    <label class="f">BPM <input id="bpm" type="number" min="40" max="260" step="0.1" value="120"></label><button id="tap" title="곡에 맞춰 박자마다 눌러 주세요. 멈추면 1.5초 뒤 BPM에 적용돼요.">Tap</button>
     <button id="metro" aria-pressed="false">메트로놈</button>
     <button id="snap" class="on" aria-pressed="true">격자 맞춤</button>
     <label class="f z">확대 <input id="zoom" type="range" min="1.4" max="6.7" step="0.01"></label>
@@ -385,6 +386,14 @@ $('#bpm').onchange=e=>{const v=Math.round(Math.min(260,Math.max(40,+e.target.val
     for(const c of S.clips){const d=samples.get(c.sid)?.buf.duration||1e9;c.start*=r;c.offset=Math.min(c.offset*r,d-.01);c.len=Math.max(.01,Math.min(c.len*r,d-c.offset))}
     S.ph*=r;S.sx*=r;S.bpm=v;renderLib();restart();clock();if(used.length)toast(`${old} → ${v} BPM: 클립 ${S.clips.length}개를 새 템포에 맞췄어요`)};
   if(used.length)busy('새 템포에 맞추는 중…',go);else go()};
+/* 탭 템포: 마지막 8번 누른 간격의 평균, 2초 넘게 쉬면 새로 시작, 손 떼고 1.5초 뒤 적용 */
+let taps=[],tapT=null;
+function tapTempo(){const now=performance.now(),b=$('#tap');if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>8)taps.shift();
+  b.classList.add('on','hit');setTimeout(()=>b.classList.remove('hit'),80);const bpmNow=()=>Math.round(Math.min(260,Math.max(40,60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))));
+  b.textContent=taps.length>=2?`Tap ${bpmNow()}`:'Tap …';clearTimeout(tapT);
+  tapT=setTimeout(()=>{b.classList.remove('on');if(taps.length>=3){const v=bpmNow(),inp=$('#bpm');if(v!==S.bpm){inp.value=v;inp.onchange({target:inp})}toast(`탭 템포 ${v} BPM 적용`)}else if(taps.length)toast('세 번 이상 박자에 맞춰 눌러 주세요');b.textContent='Tap';taps=[]},1500)}
+$('#tap').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo()});
+$('#tap').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();tapTempo()}});
 $('#metro').onclick=e=>{S.metro=!S.metro;e.currentTarget.classList.toggle('on',S.metro);e.currentTarget.setAttribute('aria-pressed',S.metro);restart()};
 $('#snap').onclick=e=>{S.snap=!S.snap;e.currentTarget.classList.toggle('on',S.snap);e.currentTarget.setAttribute('aria-pressed',S.snap)};
 $('#zoom').oninput=e=>{const W=cv.clientWidth;setZoom(Math.exp(+e.target.value),S.sx+W/2/S.pps,W/2)};
