@@ -359,7 +359,7 @@ function loop(){if(!S.playing)return;S.ph=cur();const W=cv.clientWidth,x=(S.ph-S
 
 /* ---------- 편집 (여러 클립 선택) ---------- */
 const selOnly=id=>{S.sel=new Set(id==null?[]:[id])};
-function addClip(sid,ti,start,exact){const s=samples.get(sid);if(!s)return;ti=Math.max(0,Math.min(S.tracks.length-1,ti));push();
+function addClip(sid,ti,start,exact){const s=samples.get(sid);if(!s)return;ti=Math.max(0,Math.min(S.tracks.length-1,ti));push();const ob=s.bpm;if(conform(s)){renderLib();toast(`${fmtB(ob)} BPM 샘플을 프로젝트 템포 ${fmtB(S.bpm)}에 맞춰 넣었어요`)}
   const at=exact?start:snapT(start),fb=s.first||0,st=Math.max(0,at-fb),off=st-(at-fb);
   const c={id:uid(),tid:S.tracks[ti].id,sid,start:st,offset:off,len:s.buf.duration-off};S.clips.push(c);selOnly(c.id);S.cur=ti;markCur();restart()}
 function split(){const t=S.ph,L=sel();if(!L.length)return toast('자를 클립을 먼저 고르세요');const H=L.filter(c=>t>c.start+.01&&t<c.start+c.len-.01);if(!H.length)return toast('재생 헤드를 클립 안에 두고 S를 누르세요');
@@ -420,12 +420,18 @@ addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=ra
 document.addEventListener('click',e=>{const b=e.target.closest('header button,.hsr button');if(b)b.blur()});
 $('#play').onclick=()=>S.playing?stop():play();
 $('#home').onclick=()=>{S.sx=0;seek(0)};
+/* 샘플 길이 배율 바꾸기(원본에서 한 번만 계산) + 그 샘플을 쓰는 클립도 같은 비율로 */
+function retime(s,ratio){if(Math.abs(ratio-1)<1e-6)return;s.k=(s.k||1)*ratio;if(Math.abs(s.k-1)<1e-6){s.k=1;s.buf=s.src}else s.buf=stretch(s.src,s.k);s.peaks=peaks(s.buf);if(s.first)s.first*=ratio;
+  if(s.bpm)s.bpm=Math.round(s.bpm/ratio*100)/100;const d=s.buf.duration;for(const c of S.clips)if(c.sid===s.id){c.offset=Math.min(c.offset*ratio,d-.01);c.len=Math.max(.01,Math.min(c.len*ratio,d-c.offset))}}
+/* 타임라인에 놓인 샘플은 항상 프로젝트 템포로 재생: BPM을 아는 샘플이 다르면 맞춤 */
+const conform=s=>{if(!s||!s.bpm||Math.abs(s.bpm-S.bpm)<.01)return false;retime(s,s.bpm/S.bpm);s.bpm=S.bpm;return true};
 /* BPM 변경 → 타임라인에 쓰인 샘플을 원본에서 다시 늘이고(음정 유지), 클립 위치도 같은 박자 자리로 옮김 */
 $('#bpm').onchange=e=>{const v=Math.round(Math.min(260,Math.max(40,+e.target.value||120))*10)/10,old=S.bpm;e.target.value=v;if(v===old)return;
   const r=old/v,used=[...new Set(S.clips.map(c=>c.sid))].map(id=>samples.get(id)).filter(Boolean);
-  const go=()=>{for(const s of used){s.k=(s.k||1)*r;if(Math.abs(s.k-1)<1e-6){s.k=1;s.buf=s.src}else s.buf=stretch(s.src,s.k);s.peaks=peaks(s.buf);if(s.bpm)s.bpm=Math.round(s.bpm/r*10)/10;if(s.first)s.first*=r}
-    for(const c of S.clips){const d=samples.get(c.sid)?.buf.duration||1e9;c.start*=r;c.offset=Math.min(c.offset*r,d-.01);c.len=Math.max(.01,Math.min(c.len*r,d-c.offset))}
-    S.ph*=r;S.sx*=r;S.bpm=v;renderLib();restart();clock();if(used.length)toast(`${old} → ${v} BPM: 클립 ${S.clips.length}개를 새 템포에 맞췄어요`)};
+  const go=()=>{for(const c of S.clips)c.start*=r;S.ph*=r;S.sx*=r;S.bpm=v;
+    /* 샘플마다 자기 BPM 기준으로 새 프로젝트 템포에 맞춤 (BPM 모르는 샘플만 프로젝트 비율 그대로) */
+    for(const s of used){if(s.bpm){retime(s,s.bpm/v);s.bpm=v}else retime(s,r)}
+    renderLib();restart();clock();if(used.length)toast(`${old} → ${v} BPM: 클립 ${S.clips.length}개를 새 템포에 맞췄어요`)};
   if(used.length)busy('새 템포에 맞추는 중…',go);else go()};
 /* 탭 템포: 마지막 8번 누른 간격의 평균, 2초 넘게 쉬면 새로 시작, 손 떼고 1.5초 뒤 적용 */
 let taps=[],tapT=null;
@@ -488,8 +494,9 @@ function openFit(s){const on=onsets(s.buf);
   $('#fcrop').checked=true;F={s,w:s,rev:false,on,mk:firstHit(on),end:s.buf.duration,v0:0,span:4,grab:null};$('#frev').classList.remove('on');$('#frev').setAttribute('aria-pressed','false');
   $('#fname').textContent=s.name;$('#fsrc').value=s.bpm||detectBpm(s.buf,F.mk)||'';$('#fdst').value=S.bpm;
   const bt=60/(+$('#fsrc').value||120);F.span=Math.min(s.buf.duration,Math.max(1.5,bt*8+.4));F.v0=clampV(F.mk-.2);
+  {const est=s.bpm||detectBpm(s.buf,F.mk),len=F.end-F.mk;let n=8;if(est>0){const raw=len*est/60;n=Math.max(1,Math.round(raw));for(const p of[4,8,16,32,64,128,256])if(Math.abs(raw/p-1)<.12){n=p;break}}$('#fbeats').value=n;F.est=est}
   $('#dfit').showModal();setMode(fMode);requestAnimationFrame(()=>{drawF();fitInfo()})}
-function syncBeat(){if(!F||fMode!=='beat')return;const n=Math.round(+$('#fbeats').value),len=F.end-F.mk;if(n>0&&len>.05){const a=n*60/len;$('#fsrc').value=+a.toFixed(4);$('#fcalc').textContent=`→ 원본 템포 ${a.toFixed(2)} BPM`}else $('#fcalc').textContent='박 수를 넣어 주세요'}
+function syncBeat(){if(!F||fMode!=='beat')return;const n=Math.round(+$('#fbeats').value),len=F.end-F.mk;if(n>0&&len>.05){const a=n*60/len;$('#fsrc').value=+a.toFixed(4);const q=F.est?a/F.est:1,warn=q<.7||q>1.45?` · 분석된 템포(${fmtB(F.est)})와 많이 달라요. 칸 수를 확인해 주세요`:'';$('#fcalc').textContent=`→ 원본 템포 ${a.toFixed(2)} BPM${warn}`}else $('#fcalc').textContent='박 수를 넣어 주세요'}
 function drawF(){if(!F)return;syncBeat();const W=fc.clientWidth,H=fc.clientHeight,d=devicePixelRatio||1;if(!W)return;if(fc.width!==Math.round(W*d)||fc.height!==Math.round(H*d)){fc.width=Math.round(W*d);fc.height=Math.round(H*d)}
   fg.setTransform(d,0,0,d,0,0);const pps=W/F.span,v0=F.v0,src=+$('#fsrc').value,bt=src>0?60/src:0,mu=css('--mute'),ink=css('--ink'),acc=css('--acc');
   fg.fillStyle=css('--lane');fg.fillRect(0,0,W,H);fg.font='12px "IBM Plex Sans KR",sans-serif';fg.textBaseline='middle';
