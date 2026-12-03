@@ -92,6 +92,14 @@ dialog.wide{width:min(900px,96vw)}
 .abig{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px}#aval,#pval{font-size:52px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}.abig .u{font-size:18px;font-weight:600}
 .fv.ac{height:140px}#acv{position:absolute;inset:0;width:100%;height:100%}
 #acands button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chop{position:fixed;inset:auto 0 12px 0;margin:0 auto;width:min(1000px,97vw);max-height:72vh;overflow:auto;z-index:7;box-shadow:0 18px 60px #0006;padding:16px 18px}
+.ch-h{display:flex;justify-content:space-between;align-items:center}.ch-h h3{margin:0}
+.fv.cv2{height:120px}#ccv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:6px}
+.pad{position:relative;height:96px;border:1px solid var(--line);border-radius:10px;background:var(--btn);padding:8px;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;cursor:pointer;user-select:none;transition:background .12s,transform .06s}
+.pad b{font-size:22px;line-height:1}.pad canvas{width:100%;height:30px}.pad small{color:var(--mute);font-size:12px}
+.pad.hit{background:var(--acc);color:#fff;transform:scale(.97);transition:none}.pad.hit small{color:#fff}
+#crec[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}#cchoke[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
 .xo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;cursor:pointer;background:var(--btn)}
 .xo:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -196,6 +204,19 @@ dialog.wide{width:min(900px,96vw)}
   <p class="sub">빠르기(템포)는 그대로 두고 음높이만 바꿔요. 반음 1칸 = 피아노 건반 한 칸, 12반음 = 한 옥타브. 원본에서 매번 새로 계산해서 몇 번을 바꿔도 음질이 쌓여서 나빠지지 않아요.</p>
   <div class="row"><button id="pplay">미리 들어보기</button><span class="meta">앞 8초를 바꾼 음높이로 들려줘요</span></div>
   <div class="act"><button id="pcancel">취소</button><button id="pok" class="pri">적용</button></div>
+</dialog>
+<dialog id="dchop" class="chop" aria-label="샘플 초퍼">
+  <div class="ch-h"><h3>샘플 초퍼 <span id="cname" class="meta"></span></h3><button id="cclose2" class="tb x" aria-label="닫기" title="닫기">×</button></div>
+  <div class="row">
+    <label class="f">분할 <input id="cn" type="range" min="2" max="16" step="1" value="8" style="width:140px"><b id="cnv" style="min-width:2.5em;color:var(--ink)">8</b></label>
+    <div class="seg" role="group" aria-label="나누는 방식"><button id="cEq" aria-pressed="true">똑같이</button><button id="cOn" aria-pressed="false">타격 기준</button></div>
+    <button id="cchoke" aria-pressed="false" title="켜면 새 패드를 칠 때 이전 소리를 끊어요">한 번에 하나만</button>
+    <button id="crec" aria-pressed="false" title="재생 중에 친 패드를 선택한 트랙에 클립으로 남겨요">● 연주 녹음</button>
+    <button id="csave">조각을 샘플로 저장</button>
+  </div>
+  <div class="fv cv2"><canvas id="ccv"></canvas></div>
+  <p class="sub">숫자 키 1~9, 0 (11번째부터는 Q W E R T Y)을 누르거나 패드를 클릭하면 그 조각이 울려요. 위 파형의 세로선을 끌면 조각 경계를 옮길 수 있어요.</p>
+  <div class="pads" id="cpads"></div>
 </dialog>
 <div id="toast" role="status"></div><div id="busy"></div>
 
@@ -421,7 +442,7 @@ cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();cons
 function setZoom(p,t,mx){S.pps=Math.min(800,Math.max(4,p));S.sx=Math.max(0,t-mx/S.pps);$('#zoom').value=Math.log(S.pps);draw()}
 cv.addEventListener('dragover',e=>e.preventDefault());
 cv.addEventListener('drop',e=>{const id=+e.dataTransfer.getData('text/x-sample');if(!id)return;e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);addClip(id,Math.floor((my-RUL)/ROW),S.sx+mx/S.pps)});
-addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=range]),textarea,select')||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=range]),textarea,select')||document.querySelector('dialog[open]:not(#dchop)'))return;if(chopKey(e))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(e.code==='Space'){e.preventDefault();S.playing?stop():play()}
   else if(k==='home')seek(0);
   else if(k==='escape'){S.sel=new Set();draw()}
@@ -439,7 +460,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('header button,.h
 $('#play').onclick=()=>S.playing?stop():play();
 $('#home').onclick=()=>{S.sx=0;seek(0)};
 /* 샘플 길이 배율 바꾸기(원본에서 한 번만 계산) + 그 샘플을 쓰는 클립도 같은 비율로 */
-function retime(s,ratio){if(Math.abs(ratio-1)<1e-6)return;s.k=(s.k||1)*ratio;if(Math.abs(s.k-1)<1e-6)s.k=1;s.buf=render(s);s.peaks=peaks(s.buf);if(s.first)s.first*=ratio;
+function retime(s,ratio){if(Math.abs(ratio-1)<1e-6)return;s.k=(s.k||1)*ratio;if(Math.abs(s.k-1)<1e-6)s.k=1;s.buf=render(s);s.peaks=peaks(s.buf);if(s.first)s.first*=ratio;if(s.chop)s.chop.b=s.chop.b.map(x=>x*ratio);if(typeof CH!=='undefined'&&CH&&CH.s===s){CH.b=s.chop.b;renderPads()}
   if(s.bpm)s.bpm=Math.round(s.bpm/ratio*100)/100;const d=s.buf.duration;for(const c of S.clips)if(c.sid===s.id){c.offset=Math.min(c.offset*ratio,d-.01);c.len=Math.max(.01,Math.min(c.len*ratio,d-c.offset))}}
 /* 타임라인에 놓인 샘플은 항상 프로젝트 템포로 재생: BPM을 아는 샘플이 다르면 맞춤 */
 const conform=s=>{if(!s||!s.bpm||Math.abs(s.bpm-S.bpm)<.01)return false;retime(s,s.bpm/S.bpm);s.bpm=S.bpm;return true};
@@ -490,7 +511,7 @@ let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{con
 
 /* ---------- 샘플 선반 ---------- */
 function renderLib(){const L=$('#cards');if(!samples.size){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
+  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="chop">초퍼</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
 $('#cards').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c){e.dataTransfer.setData('text/x-sample',c.dataset.id);e.dataTransfer.effectAllowed='copy'}});
 $('#cards').addEventListener('change',e=>{if(!e.target.classList.contains('sn'))return;samples.get(+e.target.closest('.card').dataset.id).name=e.target.value||'이름 없음';draw()});
@@ -499,6 +520,7 @@ $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a
   if(a==='fit')openFit(s);
   if(a==='ana')openAna(s);
   if(a==='pitch')openPitch(s);
+  if(a==='chop')openChop(s);
   if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1,pitch:s.pitch||0});toast(`"${ns.name}" 만들었어요`)}
   if(a==='wav')busy('WAV 만드는 중…',()=>dl(wav(s.buf),safe(s.name)+'.wav'));
   if(a==='mp3')busy('MP3로 변환 중…',async()=>dl(await mp3(s.buf),safe(s.name)+'.mp3'));
@@ -613,6 +635,50 @@ $('#pcancel').onclick=()=>$('#dpit').close();$('#dpit').addEventListener('close'
 $('#pok').onclick=()=>{const v=pVal(),s=PS;$('#dpit').close();if(Math.abs(v-(s.pitch||0))<1e-6)return;
   busy('음높이 바꾸는 중…',()=>{s.pitch=v;s.buf=render(s);s.peaks=peaks(s.buf);renderLib();restart();toast(v?`"${s.name}" 피치 ${v>0?'+':''}${Math.round(v*100)/100}반음 적용`:`"${s.name}" 원래 음높이로 돌렸어요`)})};
 
+
+/* ---------- 샘플 초퍼 (드럼패드) ---------- */
+const CKEYS=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY'],CLAB='1234567890QWERTY';
+let CH=null,cVoices=new Map(),cAll=[];
+function chopBounds(s,n,mode){const d=s.buf.duration;if(mode==='on'){const on=onsets(s.buf);if(on.length){const f=firstHit(on),rest=on.filter(o=>o.t>f+.03).sort((a,b)=>b.s-a.s).slice(0,n-1).map(o=>o.t);const st=[f,...rest].sort((a,b)=>a-b);if(st.length===n)return[...st,d]}}
+  return[...Array(n).keys()].map(i=>i*d/n).concat(d)}
+function openChop(s){const c=s.chop&&s.chop.b&&s.chop.b[s.chop.b.length-1]<=s.buf.duration+1e-3?s.chop:{n:8,mode:'eq',b:chopBounds(s,8,'eq')};
+  CH={s,n:c.n,mode:c.mode,b:c.b.slice(),drag:null,lit:new Map()};s.chop={n:CH.n,mode:CH.mode,b:CH.b};$('#cname').textContent=s.name;$('#cn').value=CH.n;$('#cnv').textContent=CH.n;cSeg();
+  const d=$('#dchop');if(!d.open)d.show();renderPads()}
+function cSeg(){$('#cEq').setAttribute('aria-pressed',CH.mode==='eq');$('#cOn').setAttribute('aria-pressed',CH.mode==='on')}
+function cSet(n,mode){CH.n=n;CH.mode=mode;CH.b=chopBounds(CH.s,n,mode);CH.s.chop={n,mode,b:CH.b};$('#cnv').textContent=n;cSeg();renderPads()}
+function renderPads(){const s=CH.s,L=$('#cpads');L.innerHTML=[...Array(CH.n).keys()].map(i=>`<div class="pad" data-i="${i}" role="button" aria-label="조각 ${i+1}"><b>${CLAB[i]}</b><canvas width="200" height="60"></canvas><small>${(CH.b[i+1]-CH.b[i]).toFixed(2)}초</small></div>`).join('');
+  const ink=css('--ink');L.querySelectorAll('.pad').forEach(el=>{const i=+el.dataset.i,c=el.querySelector('canvas'),g3=c.getContext('2d'),len=CH.b[i+1]-CH.b[i];g3.fillStyle=ink;g3.globalAlpha=.75;if(len>0)wave(g3,s,CH.b[i],c.width/len,0,c.width,0,2,c.height-4)});drawChop()}
+function drawChop(){const c=$('#ccv'),W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(!W||!CH)return;if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const g3=c.getContext('2d');g3.setTransform(d,0,0,d,0,0);
+  const s=CH.s,dur=s.buf.duration,pps=W/dur;g3.fillStyle=css('--lane');g3.fillRect(0,0,W,H);
+  for(const[i]of CH.lit){g3.fillStyle=css('--acc');g3.globalAlpha=.18;g3.fillRect(CH.b[i]*pps,0,(CH.b[i+1]-CH.b[i])*pps,H);g3.globalAlpha=1}
+  g3.fillStyle=css('--ink');g3.globalAlpha=.8;wave(g3,s,0,pps,0,W,0,18,H-22);g3.globalAlpha=1;
+  g3.font='600 12px "IBM Plex Sans KR",sans-serif';g3.textBaseline='middle';for(let i=0;i<CH.n;i++){const x=Math.round(CH.b[i]*pps);g3.fillStyle=css('--acc');g3.fillRect(x-1,0,2,H);g3.fillText(CLAB[i],x+5,10)}}
+function chopPlay(i){if(!CH||i>=CH.n)return;ctx.resume();const s=CH.s,st=CH.b[i],len=CH.b[i+1]-st;if(len<=0)return;
+  const kill=v=>{try{v.g.gain.setTargetAtTime(0,ctx.currentTime,.004);v.n.stop(ctx.currentTime+.03)}catch(e){}};
+  if($('#cchoke').getAttribute('aria-pressed')==='true'){for(const v of cAll)kill(v);cAll=[]}if(cVoices.get(i))kill(cVoices.get(i));
+  const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=s.buf;n.connect(g).connect(master);n.start(ctx.currentTime,st,len);const v={n,g};cVoices.set(i,v);cAll.push(v);n.onended=()=>{cAll=cAll.filter(x=>x!==v);if(cVoices.get(i)===v)cVoices.delete(i)};
+  const el=$(`#cpads .pad[data-i="${i}"]`);if(el){el.classList.add('hit');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('hit'),Math.min(400,len*1000))}
+  CH.lit.set(i,1);drawChop();setTimeout(()=>{CH&&CH.lit.delete(i);drawChop()},Math.min(400,len*1000));
+  if($('#crec').getAttribute('aria-pressed')==='true'){if(!S.playing)return toast('연주 녹음은 재생 중일 때 남아요. Space로 재생해 주세요');
+    const t=Math.max(0,snapT(cur())),ti=Math.max(0,Math.min(S.tracks.length-1,S.cur)),tid=S.tracks[ti].id;if(S.clips.some(c=>c.tid===tid&&Math.abs(c.start-t)<1e-3&&Math.abs(c.offset-st)<1e-3))return;
+    push();S.clips.push({id:uid(),tid,sid:s.id,start:t,offset:st,len});draw()}}
+function chopKey(e){const d=$('#dchop');if(!d.open||!CH||e.ctrlKey||e.metaKey||e.altKey)return false;const i=CKEYS.indexOf(e.code);if(i<0||i>=CH.n)return false;e.preventDefault();if(!e.repeat)chopPlay(i);return true}
+$('#dchop').addEventListener('keydown',e=>{if(e.target.matches('input[type=range]')&&CKEYS.indexOf(e.code)<0)return;if(chopKey(e))e.stopPropagation()});
+$('#cpads').addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(p){e.preventDefault();chopPlay(+p.dataset.i)}});
+$('#cn').oninput=e=>cSet(+e.target.value,CH.mode);
+$('#cEq').onclick=()=>cSet(CH.n,'eq');$('#cOn').onclick=()=>{cSet(CH.n,'on');if(CH.mode==='on'&&CH.b.length-1===CH.n)toast('소리가 세게 들어가는 지점으로 나눴어요')};
+for(const id of['#cchoke','#crec'])$(id).onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(id==='#crec'&&on)toast(`재생하면서 패드를 치면 "${S.tracks[S.cur].name}" 트랙에 박자에 맞춰 기록돼요`)};
+$('#cclose2').onclick=()=>$('#dchop').close();
+$('#csave').onclick=()=>busy('조각 저장 중…',()=>{const s=CH.s,k=s.k||1;for(let i=0;i<CH.n;i++){const a=CH.b[i],z=CH.b[i+1];addSample(`${s.name} · 조각 ${CLAB[i]}`,sliceBuf(s.buf,a,z),s.bpm,{src:sliceBuf(s.src,a/k,z/k),k,pitch:s.pitch||0})}toast(`조각 ${CH.n}개를 샘플로 저장했어요`)});
+const ccv=$('#ccv');
+ccv.addEventListener('pointerdown',e=>{if(!CH)return;const r=ccv.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*CH.s.buf.duration,pps=r.width/CH.s.buf.duration;let bi=-1,bd=10;for(let i=0;i<CH.n;i++){const dd=Math.abs(CH.b[i]-t)*pps;if(dd<bd){bd=dd;bi=i}}
+  if(bi>=0){CH.drag=bi;ccv.setPointerCapture(e.pointerId)}else{const i=CH.b.findIndex((x,j)=>j<CH.n&&t>=x&&t<CH.b[j+1]);if(i>=0)chopPlay(i)}});
+ccv.addEventListener('pointermove',e=>{if(!CH)return;const r=ccv.getBoundingClientRect(),dur=CH.s.buf.duration,t=(e.clientX-r.left)/r.width*dur;
+  if(CH.drag==null||!e.buttons){CH.drag=null;ccv.style.cursor=CH.b.slice(0,CH.n).some(x=>Math.abs(x-t)*r.width/dur<10)?'ew-resize':'pointer';return}
+  const i=CH.drag,lo=i?CH.b[i-1]+.01:0,hi=CH.b[i+1]-.01;CH.b[i]=Math.max(lo,Math.min(hi,t));drawChop()});
+ccv.addEventListener('pointerup',()=>{if(CH&&CH.drag!=null){CH.drag=null;CH.s.chop={n:CH.n,mode:CH.mode,b:CH.b};renderPads()}});
+new ResizeObserver(()=>drawChop()).observe(ccv);
+
 /* ---------- 탭 소리 녹음 ---------- */
 const WK="registerProcessor('rec',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})";
 let cap=null,wk=false,recN=0;
@@ -710,7 +776,7 @@ const savedIds=new Set();let lastSaved='',booted=false;
 const setSaved=m=>{$('#saved').textContent=m};
 async function saveAudio(s){try{const b=s.src||s.buf,ch=[];for(let i=0;i<b.numberOfChannels;i++)ch.push(b.getChannelData(i));await idb('audio','readwrite',st=>st.put({sr:b.sampleRate,ch},s.id));savedIds.add(s.id)}catch(e){setSaved('저장 공간이 부족해 일부 소리를 저장하지 못했어요')}}
 const proj=()=>JSON.stringify({v:1,bpm:S.bpm,snap:S.snap,metro:S.metro,pps:S.pps,sx:S.sx,ph:S.playing?cur():S.ph,cur:S.cur,tracks:S.tracks,clips:S.clips,nid,recN,mixN,
-  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0}))});
+  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0,chop:s.chop||null}))});
 async function save(){if(!booted)return;const j=proj();if(j===lastSaved)return;
   try{await idb('kv','readwrite',st=>st.put(j,'project'));for(const id of[...savedIds])if(!samples.has(id)){await idb('audio','readwrite',st=>st.delete(id));savedIds.delete(id)}
     lastSaved=j;const d=new Date();setSaved(`자동 저장됨 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){setSaved('자동 저장 실패: 브라우저 저장 공간을 확인해 주세요')}}
@@ -718,7 +784,7 @@ setInterval(save,1500);addEventListener('pagehide',save);document.addEventListen
 $('#reset').onclick=async()=>{if(!confirm('지금 작업과 샘플을 모두 지우고 새로 시작할까요? 되돌릴 수 없어요.'))return;booted=false;stop();try{await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear())}catch(e){}location.reload()};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
-    const so={id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.buf=(Math.abs(so.k-1)>1e-6||so.pitch)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
+    const so={chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.buf=(Math.abs(so.k-1)>1e-6||so.pitch)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
   Object.assign(S,{bpm:P.bpm,snap:P.snap,metro:P.metro,pps:P.pps,sx:P.sx,ph:P.ph,cur:Math.max(0,Math.min(P.cur,P.tracks.length-1)),tracks:P.tracks,clips:P.clips.filter(c=>samples.has(c.sid))});
   nid=Math.max(P.nid,nid);recN=P.recN||0;mixN=P.mixN||0;
   $('#bpm').value=S.bpm;$('#snap').classList.toggle('on',S.snap);$('#snap').setAttribute('aria-pressed',S.snap);$('#metro').classList.toggle('on',S.metro);$('#metro').setAttribute('aria-pressed',S.metro);
