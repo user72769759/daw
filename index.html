@@ -62,6 +62,8 @@ input[type=range]{accent-color:var(--acc)}
 .lh p{margin:0;color:var(--mute);font-size:13px;flex:1}
 .cards{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;min-height:150px}
 .card{flex:none;width:250px;border:1px solid var(--line);border-radius:10px;background:var(--btn);padding:10px;display:grid;gap:6px;cursor:grab}
+.card{position:relative;cursor:pointer}.card.playing{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.card .ph{position:absolute;top:10px;height:44px;width:2px;background:var(--acc);pointer-events:none}
 .card canvas{width:100%;height:44px;display:block;background:var(--lane);border-radius:6px}
 .sn{border:0;background:none;font-weight:600;padding:0;font-size:14px}
 .meta{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -511,8 +513,16 @@ let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{con
 
 /* ---------- 샘플 선반 ---------- */
 function renderLib(){const L=$('#cards');if(!samples.size){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="chop">초퍼</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
+  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="chop">초퍼</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
+/* 카드 클릭 → 미리 듣기 (다시 클릭하면 정지) */
+let lp=null;
+function lpStop(){if(!lp)return;try{lp.n.onended=null;lp.n.stop()}catch(e){}document.querySelectorAll('.card.playing').forEach(c=>{c.classList.remove('playing');c.querySelector('.ph')?.remove()});lp=null}
+function lpTick(){if(!lp)return;const s=samples.get(lp.id),card=document.querySelector(`.card[data-id="${lp.id}"]`);if(!s){lpStop();return}
+  if(card){card.classList.add('playing');let ph=card.querySelector('.ph');if(!ph){ph=document.createElement('i');ph.className='ph';card.appendChild(ph)}const f=Math.min(1,(ctx.currentTime-lp.t0)/s.buf.duration);ph.style.left=`calc(10px + (100% - 20px) * ${f})`}
+  requestAnimationFrame(lpTick)}
+$('#cards').addEventListener('click',async e=>{if(e.target.closest('button,input'))return;const card=e.target.closest('.card');if(!card)return;const id=+card.dataset.id,s=samples.get(id);if(!s)return;
+  const same=lp&&lp.id===id;lpStop();if(same)return;try{await ctx.resume()}catch(e){}const n=ctx.createBufferSource();n.buffer=s.buf;n.connect(master);const t0=ctx.currentTime+.02;n.start(t0);n.onended=lpStop;lp={id,n,t0};requestAnimationFrame(lpTick)});
 $('#cards').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c){e.dataTransfer.setData('text/x-sample',c.dataset.id);e.dataTransfer.effectAllowed='copy'}});
 $('#cards').addEventListener('change',e=>{if(!e.target.classList.contains('sn'))return;samples.get(+e.target.closest('.card').dataset.id).name=e.target.value||'이름 없음';draw()});
 $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const s=samples.get(+b.closest('.card').dataset.id),a=b.dataset.a;
