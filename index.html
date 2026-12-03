@@ -119,7 +119,7 @@ dialog.wide{width:min(900px,96vw)}
 <div class="hsr"><button id="addtr">+ 트랙</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span class="keys">드래그 박스 선택 · Shift+클릭 추가 · ⌘A 전체 · Space 재생 · S 자르기 · ⌘C 복사 · ⌘V 붙여넣기 · ⌘X 삭제 · ⌘D 복제 · ⌘Z 되돌리기 · ⌘+휠 확대 · Shift+휠 이동</span></div>
 
 <section class="lib">
-  <div class="lh"><h2>샘플</h2><p>카드를 타임라인으로 끌어다 놓거나 ‘트랙에 추가’를 누르면 클립이 됩니다. 처음 보이는 두 루프는 바로 들어볼 수 있게 자동으로 만든 예시 소리예요.</p><button id="bounce">믹스를 샘플로</button></div>
+  <div class="lh"><h2>샘플</h2><p>카드를 타임라인으로 끌어다 놓거나 ‘트랙에 추가’를 누르면 클립이 됩니다. 처음 들어 있는 루프와 힙합·하우스·테크노 드럼은 모두 이 페이지가 직접 합성한 소리라 자유롭게 써도 돼요.</p><button id="bounce">믹스를 샘플로</button></div>
   <div class="cards" id="cards"></div>
 </section>
 
@@ -468,6 +468,56 @@ function demo(){const sr=ctx.sampleRate,b=.5,len=Math.round(sr*b*8),D=ctx.create
   for(let k=0;k<16;k++){const f=notes[Math.floor(k/4)]*(k%4===3?2:1),s=Math.round(k*b/2*sr),n=Math.round(b/2*sr*.9);let ph=0,lp=0;for(let i=0;i<n&&s+i<len;i++){ph+=f/sr;const saw=2*(ph%1)-1;lp+=.06*(saw-lp);Z[s+i]=lp*Math.exp(-i/sr*5)*.7*Math.min(1,i/60)}}
   Bs.copyToChannel(Z,1);return[D,Bs]}
 
+/* ---------- 스타일 드럼 루프 합성 (힙합 · 하우스 · 테크노) ---------- */
+const STY={
+  hiphop:{name:'힙합 드럼',bpm:90,sw:.58,hum:1,lp:8200,rev:.1,crackle:1,
+    K:{f0:120,f1:47,pd:.07,d:.5,click:.25,drive:1.6},
+    mix:{kick:1,snare:.75,chat:.32},
+    pat:{kick:['x......o..x.....','x.o.......x..o..'],snare:['....x.......x...','....x.......x..g'],chat:['x.o.x.o.x.o.x.o.','x.o.x.o.x.o.x.oo']}},
+  house:{name:'하우스 드럼',bpm:124,sw:.54,hum:0,lp:0,rev:.18,
+    K:{f0:155,f1:50,pd:.05,d:.36,click:.35,drive:1.3},
+    mix:{kick:1,clap:.6,chat:.2,ohat:.32,rim:.3},
+    pat:{kick:['x...x...x...x...'],clap:['....x.......x...'],chat:['gg.ggg.ggg.ggg.g'],ohat:['..x...x...x...x.'],rim:['................','...o......o..o..']}},
+  techno:{name:'테크노 드럼',bpm:130,sw:.5,hum:0,lp:0,rev:.22,
+    K:{f0:175,f1:44,pd:.04,d:.55,click:.5,drive:3.2},
+    mix:{kick:1,clap:.45,chat:.26,ohat:.28,ride:.2},
+    pat:{kick:['x...x...x...x...'],clap:['....o.......o...'],chat:['xg.gxg.gxg.gxg.g'],ohat:['..o...o...o...o.'],ride:['g.g.g.g.g.g.g.g.']}}};
+async function drumLoop(key){const P=STY[key],sr=ctx.sampleRate,s16=60/P.bpm/4,L=Math.round(s16*32*sr),tail=Math.round(sr*1.2),oc=new OfflineAudioContext(2,L+tail,sr);
+  const N=oc.createBuffer(1,sr,sr),nd=N.getChannelData(0);for(let i=0;i<sr;i++)nd[i]=Math.random()*2-1;
+  const F=(type,f,q=.7)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b};
+  const noise=(t,d)=>{const n=oc.createBufferSource();n.buffer=N;n.loop=true;n.start(t,Math.random()*.8);n.stop(t+d+.1);return n};
+  const env=(t,a,d,pk)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(1e-4,t+a+d);return g};
+  const curve=k=>{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c};
+  const pan=(p,dst)=>{const n=oc.createStereoPanner();n.pan.value=p;n.connect(dst);return n};
+  // 버스: 드럼 → (힙합은 로우패스) → 컴프레서 → 출력, 리버브 센드
+  const comp=oc.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;comp.attack.value=.01;comp.release.value=.12;comp.connect(oc.destination);
+  let bus=comp;if(P.lp){const lp=F('lowpass',P.lp,.5);lp.connect(comp);bus=lp}
+  const cv=oc.createConvolver(),ir=oc.createBuffer(2,Math.round(sr*.9),sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}cv.buffer=ir;
+  const wet=oc.createGain();wet.gain.value=P.rev;cv.connect(wet).connect(bus);
+  const send=(node,amt)=>{const g=oc.createGain();g.gain.value=amt;node.connect(g).connect(cv)};
+  const V={
+    kick(t,v,o){const K=P.K,os=oc.createOscillator();os.frequency.setValueAtTime(K.f0,t);os.frequency.exponentialRampToValueAtTime(K.f1,t+K.pd);const sh=oc.createWaveShaper();sh.curve=curve(K.drive);const g=env(t,.002,K.d,v);os.connect(sh).connect(g).connect(o);os.start(t);os.stop(t+K.d+.1);
+      const cg=env(t,.0005,.012,v*K.click);noise(t,.03).connect(F('highpass',2500)).connect(cg).connect(o)},
+    snare(t,v,o){const g=env(t,.001,.2,v);noise(t,.3).connect(F('highpass',900)).connect(F('bandpass',2100,.6)).connect(g).connect(o);
+      const b=oc.createOscillator();b.type='triangle';b.frequency.setValueAtTime(200,t);b.frequency.exponentialRampToValueAtTime(160,t+.08);const bg=env(t,.001,.1,v*.8);b.connect(bg).connect(o);b.start(t);b.stop(t+.2);send(g,.6)},
+    clap(t,v,o){const g=oc.createGain();g.gain.setValueAtTime(0,t);for(const d of[0,.011,.022]){g.gain.setValueAtTime(v,t+d);g.gain.exponentialRampToValueAtTime(v*.12,t+d+.009)}g.gain.setValueAtTime(v,t+.033);g.gain.exponentialRampToValueAtTime(1e-4,t+.033+(key==='techno'?.13:.2));
+      noise(t,.3).connect(F('highpass',650)).connect(F('bandpass',1150,1.3)).connect(g).connect(o);send(g,.9)},
+    metal(t,v,d,o,bpF=10000){const m=oc.createGain();m.gain.value=.22;for(const r of[2,3,4.16,5.43,6.79,8.21]){const q=oc.createOscillator();q.type='square';q.frequency.value=40*r;q.connect(m);q.start(t);q.stop(t+d+.05)}
+      const nz=oc.createGain();nz.gain.value=.55;noise(t,d).connect(nz);const bp=F('bandpass',bpF,1.1);m.connect(bp);nz.connect(bp);const g=env(t,.001,d,v);bp.connect(F('highpass',7000)).connect(g).connect(o);return g},
+    chat(t,v,o){V.metal(t,v,key==='hiphop'?.05:.035,o)},
+    ohat(t,v,o){send(V.metal(t,v,.28,o),.3)},
+    ride(t,v,o){send(V.metal(t,v,.7,o,7600),.4)},
+    rim(t,v,o){const a=oc.createOscillator(),b=oc.createOscillator();a.frequency.value=1750;b.type='triangle';b.frequency.value=480;const g=env(t,.0005,.03,v);a.connect(g);b.connect(g);g.connect(F('highpass',400)).connect(o);a.start(t);b.start(t);a.stop(t+.06);b.stop(t+.06);send(g,.5)}};
+  const lvl={x:1,o:.6,g:.3},pans={chat:.25,ohat:.3,ride:-.25,rim:-.3,clap:.05};
+  for(const[name,bars]of Object.entries(P.pat)){const o=pan(pans[name]||0,bus),pat=bars.length===1?bars[0]+bars[0]:bars.join('');
+    for(let i=0;i<32;i++){const ch=pat[i];if(!lvl[ch])continue;let t=i*s16+(i%2?(P.sw-.5)*2*s16:0),v=lvl[ch]*P.mix[name];
+      if(P.hum){t+=(Math.random()-.5)*.008;v*=1+(Math.random()-.5)*.16}V[name](Math.max(0,t)+.001,v,o)}}
+  const r=await oc.startRendering(),out=ctx.createBuffer(2,L,sr);let pk=0;
+  for(let c=0;c<2;c++){const a=r.getChannelData(c),z=out.getChannelData(c);for(let i=0;i<L;i++)z[i]=a[i]+(i<tail?a[L+i]:0);
+    if(P.crackle)for(let i=0;i<L;i++)if(Math.random()<.00025){const amp=(Math.random()-.5)*.06;for(let j=0;j<24&&i+j<L;j++)z[i+j]+=amp*Math.exp(-j/4)}
+    for(let i=0;i<L;i++)pk=Math.max(pk,Math.abs(z[i]))}
+  const k=pk>0?.89/pk:1;for(let c=0;c<2;c++){const z=out.getChannelData(c);for(let i=0;i<L;i++)z[i]*=k}return out}
+
 /* ---------- 시작 ---------- */
 ['드럼','베이스','트랙 3','트랙 4'].forEach(n=>addTrack(n));
 const[dB,bB]=demo(),d=addSample('드럼 루프 (예시)',dB,120),bs=addSample('베이스 (예시)',bB,120);
@@ -475,6 +525,7 @@ for(let i=0;i<4;i++)S.clips.push({id:uid(),tid:S.tracks[0].id,sid:d.id,start:i*4
 for(let i=1;i<4;i++)S.clips.push({id:uid(),tid:S.tracks[1].id,sid:bs.id,start:i*4,offset:0,len:4});
 $('#zoom').value=Math.log(S.pps);renderHeads();clock();
 const ro=new ResizeObserver(resize);ro.observe(wrap);
+(async()=>{for(const k of['hiphop','house','techno']){try{const P=STY[k];addSample(`${P.name} · ${P.bpm} BPM`,await drumLoop(k),P.bpm)}catch(e){console.error(e)}}})();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{draw();renderLib()});
 }
 </script>
