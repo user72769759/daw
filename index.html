@@ -323,7 +323,7 @@ cv.addEventListener('pointerdown',e=>{const[mx,my]=pos(e);cv.setPointerCapture(e
     push();const grp=(h.m==='m'?sel():[h.c]).map(c=>({c,start:c.start,ti:tix(c)}));drag={m:h.m,c:h.c,mx,o:{...h.c},ati:tix(h.c),grp,collapse,moved:false}}
   else{if(h.ti>=0&&h.ti<S.tracks.length)S.cur=h.ti;if(!add)S.sel=new Set();drag={m:'box',base:new Set(S.sel)};box={x0:mx,y0:my,x1:mx,y1:my}}
   markCur();draw()});
-cv.addEventListener('pointermove',e=>{const[mx,my]=pos(e);
+cv.addEventListener('pointermove',e=>{const[mx,my]=pos(e);if(drag&&e.buttons===0){up();return}
   if(!drag){const h=my<RUL?{}:hit(mx,my);cv.style.cursor=h.c?(h.m==='m'?'grab':'ew-resize'):'default';return}
   if(drag.m==='seek')return seek(S.sx+mx/S.pps);
   if(drag.m==='box'){box.x1=mx;box.y1=my;const x0=Math.min(box.x0,mx),x1=Math.max(box.x0,mx),y0=Math.min(box.y0,my),y1=Math.max(box.y0,my);S.sel=new Set(drag.base);
@@ -335,9 +335,9 @@ cv.addEventListener('pointermove',e=>{const[mx,my]=pos(e);
   else if(drag.m==='r'){c.len=Math.max(min,Math.min(s.buf.duration-o.offset,snapT(o.start+o.len+dt)-o.start))}
   else{let ns=snapT(o.start+dt);ns=Math.max(0,o.start-o.offset,Math.min(o.start+o.len-min,ns));c.offset=o.offset+(ns-o.start);c.len=o.len-(ns-o.start);c.start=ns}
   draw()});
-const up=()=>{if(drag){if(drag.m==='box'){const b=box;box=null;if(Math.abs(b.x1-b.x0)<4&&Math.abs(b.y1-b.y0)<4)seek(S.sx+b.x0/S.pps);else draw()}
+const up=()=>{if(drag){if(drag.m==='box'){const b=box;box=null;draw()}
   else if(drag.c){if(!drag.moved){U.pop();if(drag.collapse)selOnly(drag.c.id);draw()}else restart()}}drag=null};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);addEventListener('blur',up);
 cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const mx=pos(e)[0];setZoom(S.pps*Math.exp(-e.deltaY*.002),S.sx+mx/S.pps,mx)}
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();S.sx=Math.max(0,S.sx+(e.deltaX||e.deltaY)/S.pps);draw()}},{passive:false});
 function setZoom(p,t,mx){S.pps=Math.min(800,Math.max(4,p));S.sx=Math.max(0,t-mx/S.pps);$('#zoom').value=Math.log(S.pps);draw()}
