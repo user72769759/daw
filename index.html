@@ -197,7 +197,7 @@ function peaks(b){const n=Math.ceil(b.length/BIN),mn=new Float32Array(n),mx=new 
 function wave(cg,s,off,pps,x0,x1,cx,y,h){const p=s.peaks,r=s.buf.sampleRate/BIN,m=y+h/2;
   for(let x=Math.floor(x0);x<x1;x++){const t=off+(x-cx)/pps;const i0=Math.floor(t*r),i1=Math.max(i0+1,Math.floor((t+1/pps)*r));if(i0>=p.n)break;if(i0<0)continue;let lo=1,hi=-1;
     for(let i=i0;i<i1&&i<p.n;i++){if(p.mn[i]<lo)lo=p.mn[i];if(p.mx[i]>hi)hi=p.mx[i]}cg.fillRect(x,m-hi*h/2,1,Math.max(1,(hi-lo)*h/2))}}
-function addSample(name,buf,bpm){const s={id:uid(),name,buf,src:buf,k:1,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
+function addSample(name,buf,bpm,o={}){const s={id:uid(),name,buf,src:o.src||buf,k:o.k||1,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
 
 function detectBpm(b,from=0){const sr=b.sampleRate,hop=Math.round(sr/100),st=Math.floor(from*sr),len=Math.min(b.length-st,sr*60),nF=Math.floor(len/hop);if(nF<300)return null;
   const a=b.getChannelData(0),c=b.numberOfChannels>1?b.getChannelData(1):a,e=new Float32Array(nF),o=new Float32Array(nF);
@@ -418,7 +418,7 @@ $('#cards').addEventListener('change',e=>{if(!e.target.classList.contains('sn'))
 $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const s=samples.get(+b.closest('.card').dataset.id),a=b.dataset.a;
   if(a==='add')addClip(s.id,S.cur,S.ph);
   if(a==='fit')openFit(s);
-  if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm);toast(`"${ns.name}" 만들었어요`)}
+  if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1});toast(`"${ns.name}" 만들었어요`)}
   if(a==='wav')busy('WAV 만드는 중…',()=>dl(wav(s.buf),safe(s.name)+'.wav'));
   if(a==='mp3')busy('MP3로 변환 중…',async()=>dl(await mp3(s.buf),safe(s.name)+'.mp3'));
   if(a==='del'){if(S.clips.some(c=>c.sid===s.id)){push();S.clips=S.clips.filter(c=>c.sid!==s.id)}samples.delete(s.id);renderLib();restart();toast(`"${s.name}" 삭제함`)}});
@@ -466,9 +466,11 @@ $('#dfit').addEventListener('close',fStop);
 new ResizeObserver(()=>drawF()).observe(fc);
 $('#fok').onclick=()=>{const a=+$('#fsrc').value,b=+$('#fdst').value;if(!(a>0&&b>0))return fitInfo();
   const s=F.s,f=a/b,mode=document.querySelector('[name=fm]:checked').value,crop=$('#fcrop').checked,place=$('#fplace').checked,mk=F.mk;const rev=F.rev,src0=F.w.buf;if(!rev){s.bpm=a;s.first=mk}$('#dfit').close();
-  busy(Math.abs(f-1)>1e-4&&mode==='ts'?'음정을 지키며 템포 맞추는 중…':'정리하는 중…',()=>{let buf=crop&&mk>0?sliceBuf(src0,mk):src0;
-    if(Math.abs(f-1)>1e-4)buf=mode==='ts'?stretch(buf,f):resample(buf,f);
-    const ns=addSample(`${s.name}${rev?' · 역재생':''} · ${Math.round(b*10)/10}BPM`,buf,b);ns.first=crop?0:mk*f;renderLib();
+  busy(Math.abs(f-1)>1e-4&&mode==='ts'?'음정을 지키며 템포 맞추는 중…':'정리하는 중…',()=>{
+    /* 항상 손대지 않은 원본(src)에서 출발: 자르기·뒤집기는 무손실로 원본에 적용하고, 늘이기는 누적 배율 K로 딱 한 번만 */
+    const k0=s.k||1,K=k0*f;let base=rev?reverseBuf(s.src):s.src;if(crop&&mk>0)base=sliceBuf(base,mk/k0);
+    let buf,o;if(mode==='ts'){buf=Math.abs(K-1)>1e-6?stretch(base,K):base;o={src:base,k:Math.abs(K-1)>1e-6?K:1}}else{buf=Math.abs(K-1)>1e-6?resample(base,K):base;o={}}
+    const ns=addSample(`${s.name}${rev?' · 역재생':''} · ${Math.round(b*10)/10}BPM`,buf,b,o);ns.first=crop?0:mk*f;renderLib();
     if(place){const bar=4*beat(),at=Math.floor(S.ph/bar+1e-6)*bar;addClip(ns.id,S.cur,at,true);toast(`"${ns.name}" → ${S.tracks[S.cur].name} ${Math.round(at/bar)+1}마디 첫박에 놓았어요`)}
     else toast(`"${ns.name}" 만들었어요`)})};
 
