@@ -87,6 +87,10 @@ dialog.wide{width:min(900px,96vw)}
 .fv{position:relative;height:190px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #fcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
+.xo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;cursor:pointer;background:var(--btn)}
+.xo:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.xo b{font-size:16px}.xo small{display:block;color:var(--mute);font-size:13px}
+.xn{margin-top:12px;color:var(--ink);font-size:14px}.xn input{flex:1;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--btn);padding:0 10px;font-size:16px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;max-width:92vw;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #busy{position:fixed;inset:0;background:#0007;color:#fff;display:none;place-items:center;font-size:18px;font-weight:600;z-index:8}
@@ -109,8 +113,7 @@ dialog.wide{width:min(900px,96vw)}
   <div class="io">
     <button id="rec" class="rec"><i></i>탭 소리 녹음</button>
     <label class="btn">파일 불러오기<input id="file" type="file" accept="audio/*,video/*" multiple hidden></label>
-    <button id="mixwav" title="전체 믹스를 24비트 WAV로 저장">믹스 WAV</button>
-    <button id="mixmp3" title="전체 믹스를 320kbps MP3로 저장">MP3</button>
+    <button id="export" class="pri">Export</button>
   </div>
 </header>
 
@@ -157,6 +160,14 @@ dialog.wide{width:min(900px,96vw)}
   <div class="act"><button id="fcancel">취소</button><button id="fok" class="pri">정리해서 새 샘플 만들기</button></div>
 </dialog>
 
+<dialog id="dexp">
+  <h3>Export</h3>
+  <p class="sub" id="xinfo"></p>
+  <label class="xo"><input type="radio" name="xf" value="wav" checked><span><b>WAV</b><small>무손실 · 32비트 float · 원본 그대로, 작업용·마스터용</small></span></label>
+  <label class="xo"><input type="radio" name="xf" value="mp3"><span><b>MP3</b><small>320kbps · 최고 음질 압축, 공유·업로드용</small></span></label>
+  <label class="f xn">파일 이름 <input id="xname" type="text" spellcheck="false"></label>
+  <div class="act"><button id="xcancel">취소</button><button id="xok" class="pri">내보내기</button></div>
+</dialog>
 <div id="toast" role="status"></div><div id="busy"></div>
 
 <script>
@@ -235,7 +246,9 @@ function wav(b){const C=b.numberOfChannels,n=b.length,sr=b.sampleRate,B=3,ab=new
   const ch=[];for(let i=0;i<C;i++)ch.push(b.getChannelData(i));let o=44;
   for(let i=0;i<n;i++)for(let c=0;c<C;c++){const x=Math.max(-1,Math.min(1,ch[c][i])),s=Math.round(x<0?x*8388608:x*8388607);v.setUint8(o,s&255);v.setUint8(o+1,(s>>8)&255);v.setUint8(o+2,(s>>16)&255);o+=3}
   return new Blob([ab],{type:'audio/wav'})}
-function loadLame(){if(window.lamejs)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';s.onload=res;s.onerror=()=>rej(new Error('MP3 인코더를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));document.head.appendChild(s)})}
+function loadLame(){if(window.lamejs)return Promise.resolve();const urls=['https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js','https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js','https://unpkg.com/lamejs@1.2.1/lame.min.js'];
+  const one=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window.lamejs?res():rej();s.onerror=()=>{s.remove();rej()};document.head.appendChild(s)});
+  return urls.reduce((p,u)=>p.catch(()=>one(u)),Promise.reject()).catch(()=>{throw new Error('MP3 인코더를 불러오지 못했어요. 인터넷 연결을 확인하거나 WAV로 내보내 주세요.')})}
 async function mp3(b){await loadLame();const C=Math.min(2,b.numberOfChannels),sr=b.sampleRate;if(![32000,44100,48000].includes(sr))throw new Error('MP3는 44.1kHz·48kHz만 지원해요. WAV로 저장해 주세요.');
   const enc=new lamejs.Mp3Encoder(C,sr,320),I=[];for(let c=0;c<C;c++){const d=b.getChannelData(c),a=new Int16Array(d.length);for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));a[i]=x<0?x*32768:x*32767}I.push(a)}
   const out=[];for(let i=0;i<b.length;i+=1152){const l=I[0].subarray(i,i+1152),m=C>1?enc.encodeBuffer(l,I[1].subarray(i,i+1152)):enc.encodeBuffer(l);if(m.length)out.push(new Int8Array(m))}
@@ -379,8 +392,21 @@ async function importFiles(fs){for(const f of fs){try{const b=await ctx.decodeAu
 async function renderMix(){const end=songEnd();if(!end)throw new Error('타임라인에 클립이 없어요');const sr=ctx.sampleRate,oc=new OfflineAudioContext(2,Math.ceil(end*sr)+1,sr),m=new Map();
   for(const t of S.tracks){const n=oc.createGain();n.gain.value=audible(t)?t.vol:0;n.connect(oc.destination);m.set(t.id,n)}
   for(const c of S.clips){const n=m.get(c.tid),s=samples.get(c.sid);if(!n||!s)continue;const src=oc.createBufferSource();src.buffer=s.buf;src.connect(n);src.start(c.start,c.offset,c.len)}return oc.startRendering()}
-$('#mixwav').onclick=()=>busy('믹스 만드는 중…',async()=>dl(wav(await renderMix()),`mix-${S.bpm}bpm.wav`));
-$('#mixmp3').onclick=()=>busy('믹스를 MP3로 만드는 중…',async()=>dl(await mp3(await renderMix()),`mix-${S.bpm}bpm.mp3`));
+/* Export: 샘플 원본 버퍼에서 바로 렌더 → WAV는 32비트 float(무손실, 0dB 넘어도 잘리지 않음), MP3는 320kbps */
+function wavF(b){const C=b.numberOfChannels,n=b.length,sr=b.sampleRate,ab=new ArrayBuffer(58+n*C*4),v=new DataView(ab),W=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  W(0,'RIFF');v.setUint32(4,50+n*C*4,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,18,true);v.setUint16(20,3,true);v.setUint16(22,C,true);v.setUint32(24,sr,true);v.setUint32(28,sr*C*4,true);v.setUint16(32,C*4,true);v.setUint16(34,32,true);v.setUint16(36,0,true);
+  W(38,'fact');v.setUint32(42,4,true);v.setUint32(46,n,true);W(50,'data');v.setUint32(54,n*C*4,true);
+  const ch=[];for(let i=0;i<C;i++)ch.push(b.getChannelData(i));let o=58;for(let i=0;i<n;i++)for(let c=0;c<C;c++){v.setFloat32(o,ch[c][i],true);o+=4}return new Blob([ab],{type:'audio/wav'})}
+const peakOf=b=>{let p=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>p)p=a}}return p};
+$('#export').onclick=()=>{const e=songEnd();if(!e)return toast('타임라인에 클립이 없어요');const m=Math.floor(e/60),sec=(e%60).toFixed(1);
+  $('#xinfo').textContent=`맨 앞부터 마지막 클립 끝까지 ${m?m+'분 ':''}${sec}초 · ${S.bpm} BPM · ${(ctx.sampleRate/1000).toFixed(1)}kHz 스테레오. 음소거·솔로 상태와 트랙 볼륨이 그대로 반영돼요.`;
+  $('#xname').value=`daw-${S.bpm}bpm`;$('#dexp').showModal()};
+$('#xcancel').onclick=()=>$('#dexp').close();
+$('#xok').onclick=()=>{const f=document.querySelector('[name=xf]:checked').value,name=safe($('#xname').value||'daw');$('#dexp').close();
+  busy(f==='wav'?'WAV로 내보내는 중…':'MP3로 내보내는 중…',async()=>{let b=await renderMix();const pk=peakOf(b);
+    if(f==='wav'){dl(wavF(b),name+'.wav');toast(pk>1?`WAV 저장 완료 · 최고 음량이 0dB를 넘었지만 float라 잘리지 않았어요`:'WAV 저장 완료 (무손실)')}
+    else{let note='';if(pk>.999){const g=.966/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}note=` · 찢어지지 않게 음량을 ${(20*Math.log10(g)).toFixed(1)}dB 낮췄어요`}
+      dl(await mp3(b),name+'.mp3');toast('MP3 저장 완료 (320kbps)'+note)}})};
 let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{const b=await renderMix();mixN++;addSample(`믹스 ${mixN}`,b,S.bpm);toast(`"믹스 ${mixN}" 샘플로 저장했어요`)});
 
 /* ---------- 샘플 선반 ---------- */
