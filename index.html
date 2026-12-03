@@ -89,6 +89,9 @@ dialog.wide{width:min(900px,96vw)}
 .fv{position:relative;height:190px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #fcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--lane);margin:6px 0 2px}.seg button{border:0;background:none;height:36px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.abig{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px}#aval{font-size:52px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}.abig .u{font-size:18px;font-weight:600}
+.fv.ac{height:140px}#acv{position:absolute;inset:0;width:100%;height:100%}
+#acands button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
 .xo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;cursor:pointer;background:var(--btn)}
 .xo:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -174,6 +177,16 @@ dialog.wide{width:min(900px,96vw)}
   <label class="f xn">파일 이름 <input id="xname" type="text" spellcheck="false"></label>
   <div class="act"><button id="xcancel">취소</button><button id="xok" class="pri">내보내기</button></div>
 </dialog>
+<dialog id="dana">
+  <h3>BPM 분석 <span id="aname" class="meta"></span></h3>
+  <div class="abig"><span id="aval">—</span><span class="u">BPM</span><span id="aconf" class="meta"></span></div>
+  <p class="sub" id="anote"></p>
+  <div class="fv ac"><canvas id="acv"></canvas></div>
+  <p class="sub">위 그래프의 봉우리가 높을수록 그 템포일 가능성이 커요. 아래 후보를 눌러 바꿀 수 있어요.</p>
+  <div class="row" id="acands"></div>
+  <div class="row"><button id="aplay">메트로놈과 들어보기</button><span class="meta">원본 샘플에 고른 BPM의 박자를 겹쳐 들려줘요.</span></div>
+  <div class="act"><button id="aclose">닫기</button><button id="aok" class="pri">이 BPM으로 저장</button></div>
+</dialog>
 <div id="toast" role="status"></div><div id="busy"></div>
 
 <script>
@@ -205,13 +218,41 @@ function wave(cg,s,off,pps,x0,x1,cx,y,h){const p=s.peaks,r=s.buf.sampleRate/BIN,
     for(let i=i0;i<i1&&i<p.n;i++){if(p.mn[i]<lo)lo=p.mn[i];if(p.mx[i]>hi)hi=p.mx[i]}cg.fillRect(x,m-hi*h/2,1,Math.max(1,(hi-lo)*h/2))}}
 function addSample(name,buf,bpm,o={}){const s={id:uid(),name,buf,src:o.src||buf,k:o.k||1,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
 
-function detectBpm(b,from=0){const sr=b.sampleRate,hop=Math.round(sr/100),st=Math.floor(from*sr),len=Math.min(b.length-st,sr*60),nF=Math.floor(len/hop);if(nF<300)return null;
+function detectBpm(b,from=0){try{const r=analyzeBpm(b,from);if(r)return Math.round(r.bpm*10)/10}catch(e){}return detectBpmOld(b,from)}
+function detectBpmOld(b,from=0){const sr=b.sampleRate,hop=Math.round(sr/100),st=Math.floor(from*sr),len=Math.min(b.length-st,sr*60),nF=Math.floor(len/hop);if(nF<300)return null;
   const a=b.getChannelData(0),c=b.numberOfChannels>1?b.getChannelData(1):a,e=new Float32Array(nF),o=new Float32Array(nF);
   for(let f=0;f<nF;f++){let s=0;for(let i=st+f*hop;i<st+(f+1)*hop;i++){const v=a[i]+c[i];s+=v*v}e[f]=Math.log(1e-7+s)}
   let mean=0;for(let f=1;f<nF;f++){o[f]=Math.max(0,e[f]-e[f-1]);mean+=o[f]}mean/=nF;for(let f=0;f<nF;f++)o[f]-=mean;
   const at=l=>{let s=0;const li=Math.floor(l),fr=l-li;for(let i=0;i+li+1<nF;i++)s+=o[i]*(o[i+li]*(1-fr)+o[i+li+1]*fr);return s};
   let best=-Infinity,bb=0;for(let bpm=70;bpm<=180;bpm+=.25){const l=6000/bpm,sc=at(l)+.5*at(2*l);if(sc>best){best=sc;bb=bpm}}
   if(!(best>0))return null;while(bb<80)bb*=2;while(bb>165)bb/=2;return Math.round(bb)}
+
+/* ---------- BPM 분석기: 스펙트럼 변화(타격) → 자기상관 + 배수 확인 → 위상 맞춰 0.01 BPM까지 다듬기 ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const k=i+j+h,vr=re[k]*cr-im[k]*ci,vi=re[k]*ci+im[k]*cr;re[k]=re[i+j]-vr;im[k]=im[i+j]-vi;re[i+j]+=vr;im[i+j]+=vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function analyzeBpm(b,from=0){const sr0=b.sampleRate,D=Math.max(1,Math.round(sr0/11025)),sr=sr0/D,st=Math.floor(from*sr0),len=Math.min(b.length-st,Math.round(sr0*150)),n=Math.floor(len/D);
+  const C=b.numberOfChannels,ch=[...Array(C)].map((_,i)=>b.getChannelData(i)),x=new Float32Array(n);
+  for(let i=0;i<n;i++){let v=0;for(let k=0;k<D;k++){const j=st+i*D+k;for(const d of ch)v+=d[j]}x[i]=v/(D*C)}
+  const N=1024,Hh=128,fps=sr/Hh,nF=Math.floor((n-N)/Hh);if(nF<fps*2.5)return null;
+  const w=new Float32Array(N);for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const re=new Float32Array(N),im=new Float32Array(N),prev=new Float32Array(N/2),of=new Float32Array(nF);
+  for(let f=0;f<nF;f++){const o=f*Hh;for(let i=0;i<N;i++){re[i]=x[o+i]*w[i];im[i]=0}fft(re,im);let fl=0;for(let k=1;k<N/2;k++){const m=Math.log1p(100*Math.hypot(re[k],im[k])),d=m-prev[k];if(d>0)fl+=d;prev[k]=m}of[f]=f?fl:0}
+  const Wl=Math.round(fps*.4),ps=new Float64Array(nF+1);for(let f=0;f<nF;f++)ps[f+1]=ps[f]+of[f];
+  const o=new Float32Array(nF);for(let f=0;f<nF;f++){const a=Math.max(0,f-Wl),z=Math.min(nF,f+Wl+1);o[f]=Math.max(0,of[f]-(ps[z]-ps[a])/(z-a))}
+  const maxL=Math.min(nF-1,Math.ceil(fps*60/40*4)),AC=new Float32Array(maxL+2);for(let l=0;l<=maxL;l++){let s=0;for(let i=0;i+l<nF;i++)s+=o[i]*o[i+l];AC[l]=s/(nF-l)}
+  if(!(AC[0]>0))return null;const ac=l=>{if(l>maxL)return 0;const i=Math.floor(l),fr=l-i;return(AC[i]*(1-fr)+AC[i+1]*fr)/AC[0]};
+  const raw=t=>{const L=fps*60/t;return ac(L)+ac(2*L)/2+ac(3*L)/3+ac(4*L)/4},prior=t=>Math.exp(-.5*(Math.log2(t/120)/1.1)**2);
+  const bpms=[],sc=[];for(let t=50;t<=220.001;t+=.1){bpms.push(t);sc.push(raw(t)*prior(t))}
+  const pk=[];for(let i=1;i<sc.length-1;i++)if(sc[i]>=sc[i-1]&&sc[i]>=sc[i+1])pk.push(i);pk.sort((a,b)=>sc[b]-sc[a]);
+  const peaks=[];for(const i of pk){if(peaks.every(j=>Math.abs(bpms[i]/bpms[j]-1)>.03))peaks.push(i);if(peaks.length>=4)break}if(!peaks.length)return null;
+  const at=f=>{const i=Math.floor(f),fr=f-i;return i+1<nF?o[i]*(1-fr)+o[i+1]*fr:0};
+  const fit=t=>{const P=fps*60/t;let best=-1,bp=0;for(let ph=0;ph<P;ph+=.5){let s=0,c=0;for(let f=ph;f<nF;f+=P){s+=at(f);c++}s/=c;if(s>best){best=s;bp=ph}}return[best,bp]};
+  let bb=bpms[peaks[0]],[bs,bph]=fit(bb);for(let t=bb-.6;t<=bb+.6;t+=.01){const[s2,p2]=fit(t);if(s2>bs){bs=s2;bb=t;bph=p2}}
+  let loopFix=false;if(from===0&&b.duration<40){const beats=b.duration*bb/60,nb=Math.round(beats/4)*4;if(nb>=4&&Math.abs(beats-nb)<.15){const ex=nb*60/b.duration;if(Math.abs(ex/bb-1)<.01){bb=ex;loopFix=true}}}
+  const s0=sc[peaks[0]],s1=peaks[1]!=null?sc[peaks[1]]:0,q=s1>0?s0/s1:9;
+  return{loopFix,bpm:Math.round(bb*100)/100,first:from+bph/fps,conf:q>1.35?'확실해요':q>1.12?'꽤 그럴듯해요':'애매해요 — 귀로 꼭 확인해 주세요',
+    cands:peaks.map(i=>bpms[i]),curve:{bpms,sc,max:s0}}}
+const fmtB=v=>String(Math.round(v*10)/10);
 
 /* 타격(온셋) 찾기: 에너지가 갑자기 커지는 지점 → 파형에서 소리가 실제로 시작하는 샘플까지 좁힘 */
 function onsets(b){const sr=b.sampleRate,hop=256,C=b.numberOfChannels,ch=[...Array(C)].map((_,i)=>b.getChannelData(i)),nF=Math.floor(b.length/hop);if(nF<4)return[];
@@ -425,13 +466,14 @@ let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{con
 
 /* ---------- 샘플 선반 ---------- */
 function renderLib(){const L=$('#cards');if(!samples.size){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
+  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
 $('#cards').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c){e.dataTransfer.setData('text/x-sample',c.dataset.id);e.dataTransfer.effectAllowed='copy'}});
 $('#cards').addEventListener('change',e=>{if(!e.target.classList.contains('sn'))return;samples.get(+e.target.closest('.card').dataset.id).name=e.target.value||'이름 없음';draw()});
 $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const s=samples.get(+b.closest('.card').dataset.id),a=b.dataset.a;
   if(a==='add')addClip(s.id,S.cur,S.ph);
   if(a==='fit')openFit(s);
+  if(a==='ana')openAna(s);
   if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1});toast(`"${ns.name}" 만들었어요`)}
   if(a==='wav')busy('WAV 만드는 중…',()=>dl(wav(s.buf),safe(s.name)+'.wav'));
   if(a==='mp3')busy('MP3로 변환 중…',async()=>dl(await mp3(s.buf),safe(s.name)+'.mp3'));
@@ -504,6 +546,29 @@ $('#fok').onclick=()=>{const a=+$('#fsrc').value,b=+$('#fdst').value;if(!(a>0&&b
     const ns=addSample(`${s.name}${rev?' · 역재생':''} · ${Math.round(b*10)/10}BPM`,buf,b,o);ns.first=crop?0:mk*f;renderLib();
     if(place){const bar=4*beat(),at=Math.floor(S.ph/bar+1e-6)*bar;addClip(ns.id,S.cur,at,true);toast(`"${ns.name}" → ${S.tracks[S.cur].name} ${Math.round(at/bar)+1}마디 첫박에 놓았어요`)}
     else toast(`"${ns.name}" 만들었어요`)})};
+
+
+/* ---------- BPM 분석 창 ---------- */
+let A=null,ap=[];
+function openAna(s){busy('BPM 분석 중…',()=>{const src=s.src||s.buf,r=analyzeBpm(src);if(!r)return toast('분석하려면 3초 이상, 박자가 있는 소리가 필요해요');
+  const k=s.k||1,L=[];const add=(v,t)=>{if(v>=40&&v<=260&&L.every(c=>Math.abs(c.v/v-1)>.02))L.push({v,t})};
+  add(r.bpm,'추천');add(r.bpm/2,'절반');add(r.bpm*2,'두 배');r.cands.slice(1).forEach(v=>add(v,'다른 후보'));
+  A={s,r,L,sel:r.bpm,k};$('#aname').textContent=s.name;$('#aconf').textContent=r.conf;
+  $('#anote').textContent=`원본 기준 분석이에요.${Math.abs(k-1)>1e-6?` 지금 타임라인에서는 템포를 바꿔 쓰고 있어서 실제로는 ${fmtB(r.bpm/k)} BPM으로 들려요.`:''} 첫박은 약 ${r.first.toFixed(3)}초 지점으로 보여요.${r.loopFix?' 샘플 길이가 마디 단위로 딱 떨어져서 그 길이에 맞춰 정확히 보정했어요.':''}`;
+  $('#dana').showModal();renderAna()})}
+function renderAna(){$('#aval').textContent=fmtB(A.sel);$('#acands').innerHTML=A.L.map((c,i)=>`<button data-i="${i}" aria-pressed="${Math.abs(c.v-A.sel)<1e-6}">${fmtB(c.v)} <span class="meta">${c.t}</span></button>`).join('');drawAna()}
+function drawAna(){const c=$('#acv'),W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(!W)return;c.width=W*d;c.height=H*d;const g2=c.getContext('2d');g2.setTransform(d,0,0,d,0,0);
+  const{bpms,sc,max}=A.r.curve,X=t=>(t-50)/170*(W-20)+10,Y=v=>H-22-(v/max)*(H-34);g2.fillStyle=css('--lane');g2.fillRect(0,0,W,H);
+  g2.font='11px "IBM Plex Sans KR",sans-serif';g2.fillStyle=css('--mute');g2.textAlign='center';for(let t=60;t<=220;t+=20){const x=X(t);g2.globalAlpha=.35;g2.fillRect(x,0,1,H-18);g2.globalAlpha=1;g2.fillText(String(t),x,H-7)}
+  g2.beginPath();bpms.forEach((t,i)=>{const x=X(t),y=Y(Math.max(0,sc[i]));i?g2.lineTo(x,y):g2.moveTo(x,y)});g2.strokeStyle=css('--ink');g2.lineWidth=1.5;g2.stroke();
+  if(A.sel>=50&&A.sel<=220){const x=X(A.sel);g2.fillStyle=css('--acc');g2.fillRect(x-1,0,2,H-18)}}
+$('#acands').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;A.sel=A.L[+b.dataset.i].v;aStop();renderAna()});
+function aStop(){for(const n of ap){try{n.onended=null;n.stop()}catch(e){}}ap=[];$('#aplay').textContent='메트로놈과 들어보기'}
+$('#aplay').onclick=async()=>{if(ap.length)return aStop();try{await ctx.resume()}catch(e){}const src=A.s.src||A.s.buf,bt=60/A.sel;let st=A.r.first;
+  if(Math.abs(A.sel-A.r.bpm)>1e-6){const r2=A.sel/A.r.bpm;if(r2<1)st=A.r.first}const t=ctx.currentTime+.06,dur=Math.min(src.duration-st,bt*16);if(dur<=0)return;
+  const n=ctx.createBufferSource();n.buffer=src;n.connect(master);n.start(t,st,dur);n.onended=aStop;ap.push(n);for(let k=0;k*bt<dur-.001;k++)ap.push(tick(t+k*bt,k%4===0));$('#aplay').textContent='정지'};
+$('#aclose').onclick=()=>$('#dana').close();$('#dana').addEventListener('close',aStop);
+$('#aok').onclick=()=>{A.s.bpm=Math.round(A.sel/A.k*10)/10;renderLib();$('#dana').close();toast(`"${A.s.name}" 원본 ${fmtB(A.sel)} BPM으로 저장했어요`)};
 
 /* ---------- 탭 소리 녹음 ---------- */
 const WK="registerProcessor('rec',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})";
