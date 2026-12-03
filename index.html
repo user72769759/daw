@@ -116,7 +116,7 @@ dialog.wide{width:min(900px,96vw)}
 
 <main class="arr" id="arr"><div class="heads" id="heads"></div><div class="cvw" id="cvw"><canvas id="cv"></canvas></div></main>
 
-<div class="hsr"><button id="addtr">+ 트랙</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span class="keys">Space 재생 · S 자르기 · ⌘C 복사 · ⌘V 붙여넣기 · ⌘X 삭제 · ⌘D 복제 · ⌘Z 되돌리기 · ⌘+휠 확대 · Shift+휠 이동</span></div>
+<div class="hsr"><button id="addtr">+ 트랙</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span class="keys">드래그 박스 선택 · Shift+클릭 추가 · ⌘A 전체 · Space 재생 · S 자르기 · ⌘C 복사 · ⌘V 붙여넣기 · ⌘X 삭제 · ⌘D 복제 · ⌘Z 되돌리기 · ⌘+휠 확대 · Shift+휠 이동</span></div>
 
 <section class="lib">
   <div class="lh"><h2>샘플</h2><p>카드를 타임라인으로 끌어다 놓거나 ‘트랙에 추가’를 누르면 클립이 됩니다. 처음 보이는 두 루프는 바로 들어볼 수 있게 자동으로 만든 예시 소리예요.</p><button id="bounce">믹스를 샘플로</button></div>
@@ -166,14 +166,14 @@ const $=s=>document.querySelector(s);
 const ctx=new (window.AudioContext||window.webkitAudioContext)();
 const master=ctx.createGain();master.connect(ctx.destination);
 let nid=1;const uid=()=>nid++;
-const S={bpm:120,snap:true,metro:false,pps:60,sx:0,ph:0,playing:false,tracks:[],clips:[],sel:null,cur:0};
+const S={bpm:120,snap:true,metro:false,pps:60,sx:0,ph:0,playing:false,tracks:[],clips:[],sel:new Set(),cur:0};
 const samples=new Map();
 const cv=$('#cv'),g=cv.getContext('2d'),wrap=$('#cvw'),heads=$('#heads');
 const beat=()=>60/S.bpm,snapT=t=>S.snap?Math.round(t/beat())*beat():t;
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const safe=n=>n.replace(/[\\/:*?"<>|]+/g,'_').trim()||'audio';
-const sel=()=>S.clips.find(c=>c.id===S.sel);
+const sel=()=>S.clips.filter(c=>S.sel.has(c.id));
 const tix=c=>S.tracks.findIndex(t=>t.id===c.tid);
 const songEnd=()=>S.clips.reduce((m,c)=>Math.max(m,c.start+c.len),0);
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3400)}
@@ -242,7 +242,7 @@ async function mp3(b){await loadLame();const C=Math.min(2,b.numberOfChannels),sr
 
 /* ---------- 트랙 / 되돌리기 ---------- */
 const U=[];function push(){U.push(JSON.stringify({t:S.tracks,c:S.clips}));if(U.length>80)U.shift()}
-function undo(){if(!U.length)return toast('되돌릴 작업이 없어요');const o=JSON.parse(U.pop());S.tracks=o.t;S.clips=o.c.filter(c=>samples.has(c.sid));S.sel=null;S.cur=Math.min(S.cur,S.tracks.length-1);renderHeads();resize();restart()}
+function undo(){if(!U.length)return toast('되돌릴 작업이 없어요');const o=JSON.parse(U.pop());S.tracks=o.t;S.clips=o.c.filter(c=>samples.has(c.sid));S.sel=new Set();S.cur=Math.min(S.cur,S.tracks.length-1);renderHeads();resize();restart()}
 function addTrack(name){const i=S.tracks.length;S.tracks.push({id:uid(),name:name||`트랙 ${i+1}`,vol:.8,mute:false,solo:false,color:PAL[i%PAL.length]})}
 function renderHeads(){heads.innerHTML='<div class="rsp"></div>'+S.tracks.map((t,i)=>`<div class="th${i===S.cur?' cur':''}" data-i="${i}" style="--c:${t.color}"><input class="tn" value="${esc(t.name)}" aria-label="트랙 이름"><div class="tc"><button class="tb${t.mute?' on':''}" data-a="m" title="음소거">M</button><button class="tb${t.solo?' on':''}" data-a="s" title="솔로">S</button><input type="range" min="0" max="1" step="0.01" value="${t.vol}" data-a="v" aria-label="볼륨"><button class="tb x" data-a="x" title="트랙 삭제" aria-label="트랙 삭제">×</button></div></div>`).join('')}
 const markCur=()=>heads.querySelectorAll('.th').forEach((e,i)=>e.classList.toggle('cur',i===S.cur));
@@ -263,11 +263,12 @@ function draw(){const W=cv.clientWidth,H=cv.clientHeight,pps=S.pps,sx=S.sx,b=bea
   g.font='12px "IBM Plex Sans KR",sans-serif';g.textBaseline='middle';g.fillStyle=C.mu;const every=Math.max(1,Math.ceil(44/(bp*4)));
   for(let k=Math.floor(sx/(b*4));;k++){const x=(k*4*b-sx)*pps;if(x>W)break;if(k%every||x<-40)continue;g.fillRect(Math.round(x),RUL-11,1,10);g.fillText(String(k+1),Math.round(x)+5,RUL/2-1)}
   for(const c of S.clips){const ti=tix(c),s=samples.get(c.sid);if(ti<0||!s)continue;const x=(c.start-sx)*pps,w=c.len*pps;if(x>W||x+w<0)continue;
-    const y=RUL+ti*ROW+4,h=ROW-8,tc=S.tracks[ti].color,on=c.id===S.sel;
+    const y=RUL+ti*ROW+4,h=ROW-8,tc=S.tracks[ti].color,on=S.sel.has(c.id);
     g.save();g.beginPath();g.roundRect?g.roundRect(x,y,w,h,5):g.rect(x,y,w,h);g.clip();
     g.fillStyle=tc;g.globalAlpha=.16;g.fillRect(x,y,w,h);g.globalAlpha=.92;g.fillRect(x,y,w,17);g.globalAlpha=1;
     g.fillStyle='#fff';g.fillText(s.name,Math.max(x,0)+6,y+9);g.fillStyle=tc;wave(g,s,c.offset,pps,Math.max(x,0),Math.min(x+w,W),x,y+19,h-21);g.restore();
     g.lineWidth=on?2:1;g.strokeStyle=on?C.ink:tc;g.beginPath();g.roundRect?g.roundRect(x+.5,y+.5,w-1,h-1,5):g.rect(x,y,w,h);g.stroke()}
+  if(box){const bx=Math.min(box.x0,box.x1),by=Math.min(box.y0,box.y1),bw=Math.abs(box.x1-box.x0),bh=Math.abs(box.y1-box.y0);g.fillStyle=C.ink;g.globalAlpha=.08;g.fillRect(bx,by,bw,bh);g.globalAlpha=.7;g.strokeStyle=C.ink;g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(bx+.5,by+.5,bw,bh);g.setLineDash([]);g.globalAlpha=1}
   const px=(S.ph-sx)*pps;if(px>=-2&&px<=W+2){g.fillStyle=C.acc;g.fillRect(Math.round(px)-1,0,2,H);g.beginPath();g.moveTo(px-6,0);g.lineTo(px+6,0);g.lineTo(px,9);g.fill()}
   const hs=$('#hs');hs.max=Math.max(60,songEnd()+10);if(document.activeElement!==hs)hs.value=S.sx}
 function clock(){const t=S.ph,b=beat(),bt=Math.floor(t/b+1e-6),m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');$('#clock').innerHTML=`${Math.floor(bt/4)+1}.${bt%4+1}<small>${String(m).padStart(2,'0')}:${s}</small>`}
@@ -289,29 +290,46 @@ function metro(){const b=beat();for(;;){const w=t0+(nb*b-p0);if(w>ctx.currentTim
 function tick(w,down){const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.value=down?1600:1000;e.gain.setValueAtTime(.0001,w);e.gain.exponentialRampToValueAtTime(.45,w+.002);e.gain.exponentialRampToValueAtTime(.0001,w+.05);o.connect(e).connect(master);o.start(w);o.stop(w+.06);return o}
 function loop(){if(!S.playing)return;S.ph=cur();const W=cv.clientWidth,x=(S.ph-S.sx)*S.pps;if(x>W-40)S.sx=Math.max(0,S.ph-40/S.pps);draw();clock();requestAnimationFrame(loop)}
 
-/* ---------- 편집 ---------- */
+/* ---------- 편집 (여러 클립 선택) ---------- */
+const selOnly=id=>{S.sel=new Set(id==null?[]:[id])};
 function addClip(sid,ti,start,exact){const s=samples.get(sid);if(!s)return;ti=Math.max(0,Math.min(S.tracks.length-1,ti));push();
   const at=exact?start:snapT(start),fb=s.first||0,st=Math.max(0,at-fb),off=st-(at-fb);
-  const c={id:uid(),tid:S.tracks[ti].id,sid,start:st,offset:off,len:s.buf.duration-off};S.clips.push(c);S.sel=c.id;S.cur=ti;markCur();restart()}
-function split(){const c=sel(),t=S.ph;if(!c)return toast('자를 클립을 먼저 고르세요');if(t<=c.start+.01||t>=c.start+c.len-.01)return toast('재생 헤드를 클립 안에 두고 S를 누르세요');push();const d=t-c.start,n={...c,id:uid(),start:t,offset:c.offset+d,len:c.len-d};c.len=d;S.clips.push(n);S.sel=n.id;restart()}
-let clip=null;
-function paste(){const ti=Math.max(0,Math.min(S.tracks.length-1,S.cur));push();const n={...clip,id:uid(),tid:S.tracks[ti].id,start:Math.max(0,snapT(S.ph))};S.clips.push(n);S.sel=n.id;if(!S.playing){S.ph=n.start+n.len;clock()}restart()}
-function dup(){const c=sel();if(!c)return;push();const n={...c,id:uid(),start:c.start+c.len};S.clips.push(n);S.sel=n.id;restart()}
-let drag=null;
+  const c={id:uid(),tid:S.tracks[ti].id,sid,start:st,offset:off,len:s.buf.duration-off};S.clips.push(c);selOnly(c.id);S.cur=ti;markCur();restart()}
+function split(){const t=S.ph,L=sel();if(!L.length)return toast('자를 클립을 먼저 고르세요');const H=L.filter(c=>t>c.start+.01&&t<c.start+c.len-.01);if(!H.length)return toast('재생 헤드를 클립 안에 두고 S를 누르세요');
+  push();const ids=[];for(const c of H){const d=t-c.start,n={...c,id:uid(),start:t,offset:c.offset+d,len:c.len-d};c.len=d;S.clips.push(n);ids.push(n.id)}S.sel=new Set(ids);restart()}
+let clipB=null;
+function copySel(){const L=sel();if(!L.length)return 0;const t0=Math.min(...L.map(c=>c.start)),r0=Math.min(...L.map(tix));clipB=L.map(c=>({...c,rs:c.start-t0,rt:tix(c)-r0}));return L.length}
+function delSel(){const L=sel();if(!L.length)return 0;push();const ids=new Set(L.map(c=>c.id));S.clips=S.clips.filter(c=>!ids.has(c.id));S.sel=new Set();restart();return L.length}
+function paste(){const items=clipB.filter(c=>samples.has(c.sid));if(!items.length)return;push();const at=Math.max(0,snapT(S.ph)),last=S.tracks.length-1,base=Math.max(0,Math.min(S.cur,last-Math.max(...items.map(c=>c.rt)))),ids=[];let end=at;
+  for(const c of items){const ti=Math.min(last,base+c.rt),{rs,rt,...r}=c,n={...r,id:uid(),tid:S.tracks[ti].id,start:at+rs};S.clips.push(n);ids.push(n.id);end=Math.max(end,n.start+n.len)}
+  S.sel=new Set(ids);if(!S.playing){S.ph=end;clock()}restart()}
+function dup(){const L=sel();if(!L.length)return;push();const t0=Math.min(...L.map(c=>c.start)),span=Math.max(...L.map(c=>c.start+c.len))-t0,ids=[];
+  for(const c of L){const n={...c,id:uid(),start:c.start+span};S.clips.push(n);ids.push(n.id)}S.sel=new Set(ids);restart()}
+let drag=null,box=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function hit(mx,my){const ti=Math.floor((my-RUL)/ROW);for(let i=S.clips.length-1;i>=0;i--){const c=S.clips[i];if(tix(c)!==ti)continue;const x=(c.start-S.sx)*S.pps,w=c.len*S.pps;if(mx>=x&&mx<=x+w){const ed=Math.min(8,w/4);return{c,m:mx>x+w-ed?'r':mx<x+ed?'l':'m'}}}return{ti}}
 cv.addEventListener('pointerdown',e=>{const[mx,my]=pos(e);cv.setPointerCapture(e.pointerId);if(my<RUL){drag={m:'seek'};seek(S.sx+mx/S.pps);return}
-  const h=hit(mx,my);if(h.c){S.sel=h.c.id;S.cur=tix(h.c);push();drag={m:h.m,c:h.c,mx,o:{...h.c},moved:false}}
-  else{S.sel=null;if(h.ti>=0&&h.ti<S.tracks.length)S.cur=h.ti;drag={m:'seek'};seek(S.sx+mx/S.pps)}markCur();draw()});
+  const h=hit(mx,my),add=e.shiftKey||e.metaKey||e.ctrlKey;
+  if(h.c){S.cur=tix(h.c);
+    if(add&&h.m==='m'){S.sel.has(h.c.id)?S.sel.delete(h.c.id):S.sel.add(h.c.id);drag=null;markCur();draw();return}
+    const inSel=S.sel.has(h.c.id),collapse=inSel&&S.sel.size>1;if(!inSel||h.m!=='m')selOnly(h.c.id);
+    push();const grp=(h.m==='m'?sel():[h.c]).map(c=>({c,start:c.start,ti:tix(c)}));drag={m:h.m,c:h.c,mx,o:{...h.c},ati:tix(h.c),grp,collapse,moved:false}}
+  else{if(h.ti>=0&&h.ti<S.tracks.length)S.cur=h.ti;if(!add)S.sel=new Set();drag={m:'box',base:new Set(S.sel)};box={x0:mx,y0:my,x1:mx,y1:my}}
+  markCur();draw()});
 cv.addEventListener('pointermove',e=>{const[mx,my]=pos(e);
   if(!drag){const h=my<RUL?{}:hit(mx,my);cv.style.cursor=h.c?(h.m==='m'?'grab':'ew-resize'):'default';return}
   if(drag.m==='seek')return seek(S.sx+mx/S.pps);
+  if(drag.m==='box'){box.x1=mx;box.y1=my;const x0=Math.min(box.x0,mx),x1=Math.max(box.x0,mx),y0=Math.min(box.y0,my),y1=Math.max(box.y0,my);S.sel=new Set(drag.base);
+    for(const c of S.clips){const ti=tix(c);if(ti<0)continue;const cx=(c.start-S.sx)*S.pps,cy=RUL+ti*ROW+4;if(cx<x1&&cx+c.len*S.pps>x0&&cy<y1&&cy+ROW-8>y0)S.sel.add(c.id)}draw();return}
   const c=drag.c,o=drag.o,dt=(mx-drag.mx)/S.pps,s=samples.get(c.sid),min=.02;drag.moved=true;
-  if(drag.m==='m'){c.start=Math.max(0,snapT(o.start+dt));const ti=Math.max(0,Math.min(S.tracks.length-1,Math.floor((my-RUL)/ROW)));c.tid=S.tracks[ti].id}
+  if(drag.m==='m'){const G=drag.grp,last=S.tracks.length-1,d=Math.max(snapT(o.start+dt)-o.start,-Math.min(...G.map(g=>g.start)));
+    let dr=Math.floor((my-RUL)/ROW)-drag.ati;dr=Math.max(-Math.min(...G.map(g=>g.ti)),Math.min(last-Math.max(...G.map(g=>g.ti)),dr));
+    for(const g of G){g.c.start=g.start+d;g.c.tid=S.tracks[g.ti+dr].id}}
   else if(drag.m==='r'){c.len=Math.max(min,Math.min(s.buf.duration-o.offset,snapT(o.start+o.len+dt)-o.start))}
   else{let ns=snapT(o.start+dt);ns=Math.max(0,o.start-o.offset,Math.min(o.start+o.len-min,ns));c.offset=o.offset+(ns-o.start);c.len=o.len-(ns-o.start);c.start=ns}
   draw()});
-const up=()=>{if(drag&&drag.c){if(!drag.moved)U.pop();else restart()}drag=null};
+const up=()=>{if(drag){if(drag.m==='box'){const b=box;box=null;if(Math.abs(b.x1-b.x0)<4&&Math.abs(b.y1-b.y0)<4)seek(S.sx+b.x0/S.pps);else draw()}
+  else if(drag.c){if(!drag.moved){U.pop();if(drag.collapse)selOnly(drag.c.id);draw()}else restart()}}drag=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const mx=pos(e)[0];setZoom(S.pps*Math.exp(-e.deltaY*.002),S.sx+mx/S.pps,mx)}
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();S.sx=Math.max(0,S.sx+(e.deltaX||e.deltaY)/S.pps);draw()}},{passive:false});
@@ -321,13 +339,15 @@ cv.addEventListener('drop',e=>{const id=+e.dataTransfer.getData('text/x-sample')
 addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=range]),textarea,select')||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(e.code==='Space'){e.preventDefault();S.playing?stop():play()}
   else if(k==='home')seek(0);
+  else if(k==='escape'){S.sel=new Set();draw()}
+  else if(mod&&k==='a'){e.preventDefault();S.sel=new Set(S.clips.map(c=>c.id));draw()}
   else if(mod&&k==='z'){e.preventDefault();undo()}
   else if(mod&&k==='d'){e.preventDefault();dup()}
-  else if(mod&&k==='c'){const c=sel();if(c){e.preventDefault();clip={...c};toast('클립 복사함')}}
-  else if(mod&&k==='x'){const c=sel();if(c){e.preventDefault();clip={...c};push();S.clips=S.clips.filter(x=>x!==c);S.sel=null;restart();toast('클립 삭제함 (Cmd+V로 붙여넣기 가능)')}}
-  else if(mod&&k==='v'){if(clip&&samples.has(clip.sid)){e.preventDefault();paste()}}
+  else if(mod&&k==='c'){const n=copySel();if(n){e.preventDefault();toast(`클립 ${n}개 복사함`)}}
+  else if(mod&&k==='x'){if(sel().length){e.preventDefault();copySel();const n=delSel();toast(`클립 ${n}개 삭제함 (⌘V로 붙여넣기 가능)`)}}
+  else if(mod&&k==='v'){if(clipB){e.preventDefault();paste()}}
   else if(!mod&&k==='s')split();
-  else if(k==='delete'||k==='backspace'){const c=sel();if(c){e.preventDefault();push();S.clips=S.clips.filter(x=>x!==c);S.sel=null;restart()}}});
+  else if(k==='delete'||k==='backspace'){if(sel().length){e.preventDefault();delSel()}}});
 
 /* ---------- 상단 바 ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('header button,.hsr button');if(b)b.blur()});
