@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>작업대 DAW</title>
+<title>daw</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 작업 중인 스튜디오 — 조용하고 정확하게, 소리가 주인공
    IDEA: 믹싱 콘솔 옆에 놓인 테이프 편집대. 위는 트랜스포트, 가운데는 테이프(타임라인), 아래는 잘라 둔 테이프 조각(샘플)
    PICTURE: 트랙마다 색을 가진 파형 클립이 화면 대부분을 차지하는 편곡 창
-   COLOUR and TYPE: 흑연색 작업대 / 밝을 땐 종이 회색, 녹음·재생 헤드만 신호 빨강. IBM Plex Sans KR, 숫자는 tabular
+   COLOUR and TYPE: 흑연색 작업 화면 / 밝을 땐 종이 회색, 녹음·재생 헤드만 신호 빨강. IBM Plex Sans KR, 숫자는 tabular
    LAYOUT: 상단 바 → 트랙 헤더 + 캔버스 → 가로 스크롤 줄 → 샘플 선반 */
 :root{color-scheme:light;--bg:#e7e6e1;--panel:#f4f3ef;--lane:#eceae5;--lane2:#e3e1db;--line:#cfccc5;--ink:#17171a;--mute:#66666c;--btn:#fff;--acc:#ff3d2e}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111214;--panel:#1a1b1e;--lane:#16171a;--lane2:#1c1d21;--line:#2d2f34;--ink:#ebebe8;--mute:#8e8f95;--btn:#25262a}}
@@ -97,7 +97,6 @@ dialog.wide{width:min(900px,96vw)}
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="9" width="2.4" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="2.4" height="12" rx="1" fill="currentColor"/><rect x="9" y="2" width="2.4" height="18" rx="1" fill="#ff3d2e"/><rect x="13" y="6" width="2.4" height="10" rx="1" fill="currentColor"/><rect x="17" y="8" width="2.4" height="6" rx="1" fill="currentColor"/></svg>작업대</div>
   <div class="tp">
     <button id="home" title="처음으로 (Home)" aria-label="처음으로"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="2" width="2" height="10" fill="currentColor"/><path d="M13 2v10L4 7z" fill="currentColor"/></svg></button>
     <button id="play" class="pri" title="재생 / 정지 (Space)">재생</button>
