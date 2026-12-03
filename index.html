@@ -17,6 +17,7 @@
 :root[data-theme=light]{color-scheme:light;--bg:#e7e6e1;--panel:#f4f3ef;--lane:#eceae5;--lane2:#e3e1db;--line:#cfccc5;--ink:#17171a;--mute:#66666c;--btn:#fff}
 :root[data-theme=dark]{color-scheme:dark;--bg:#111214;--panel:#1a1b1e;--lane:#16171a;--lane2:#1c1d21;--line:#2d2f34;--ink:#ebebe8;--mute:#8e8f95;--btn:#25262a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans KR",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(180px,1fr) auto auto;height:100dvh;overflow:hidden}
 button,.btn,input,select{font:inherit;color:inherit}
@@ -86,6 +87,7 @@ dialog.wide{width:min(900px,96vw)}
 .sub{color:var(--mute);font-size:14px;margin:4px 0 10px}
 .fv{position:relative;height:190px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #fcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--lane);margin:6px 0 2px}.seg button{border:0;background:none;height:36px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
 .xo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;cursor:pointer;background:var(--btn)}
 .xo:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -142,11 +144,13 @@ dialog.wide{width:min(900px,96vw)}
 
 <dialog id="dfit" class="wide">
   <h3>첫박·BPM 정리 <span id="fname" class="meta"></span></h3>
-  <p class="sub"><b style="color:var(--acc)">빨간 막대</b>가 시작(첫박), <b>검은 막대</b>가 끝이에요. 막대 근처를 눌러 끌면 옮겨져요. 시작은 가까운 타격에, 끝은 박자 격자에 붙어요(Alt 누르면 자유롭게). 회색 격자가 타격과 겹치면 원본 BPM이 맞은 거예요.</p>
+  <p class="sub"><b style="color:var(--acc)">빨간 막대</b>가 시작(첫박), <b>검은 막대</b>가 끝이에요. 막대 근처를 눌러 끌면 옮겨져요. 시작은 가까운 타격에, 끝은 박자 격자에 붙어요(Alt 누르면 자유롭게). <b>칸에 맞추기</b>는 자른 구간이 정확히 몇 칸(박)이 되게, <b>BPM에 맞추기</b>는 원곡 BPM을 알 때 써요.</p>
   <div class="fv"><canvas id="fcv"></canvas></div>
-  <div class="row"><button id="fprev">‹ 시작 이전 타격</button><button id="fnext">시작 다음 타격 ›</button><button id="fbar">끝을 마디에 맞추기</button><button id="fall">전체 보기</button><button id="fplay">구간 들어보기</button><button id="frev" aria-pressed="false" title="샘플을 거꾸로 뒤집어요">역재생</button><span id="fpos" class="meta"></span></div>
-  <div class="row"><label class="f">구간 = <input id="fbeats" type="number" min="1" max="256" step="1" value="8" style="width:64px">박</label><button id="ffit" class="pri">BPM 자동 계산</button></div>
-  <div class="row"><label class="f">원본 BPM <input id="fsrc" type="number" min="20" max="400" step="any"></label><button id="fhalf" title="절반으로">÷2</button><button id="fdbl" title="두 배로">×2</button><button id="fdet">다시 추정</button><span>→</span><label class="f">목표 BPM <input id="fdst" type="number" min="20" max="400" step="0.1"></label></div>
+  <div class="row"><button id="fprev">‹ 시작 이전 타격</button><button id="fnext">시작 다음 타격 ›</button><button id="fbar">끝을 마디에 맞추기</button><button id="fall">전체 보기</button><button id="fplay">구간 들어보기</button><button id="fmet" class="on" aria-pressed="true" title="들어볼 때 메트로놈 소리">메트로놈 켜짐</button><button id="frev" aria-pressed="false" title="샘플을 거꾸로 뒤집어요">역재생</button><span id="fpos" class="meta"></span></div>
+  <div class="seg" role="group" aria-label="맞추는 방식"><button id="mBeat" aria-pressed="true">칸에 맞추기</button><button id="mBpm" aria-pressed="false">BPM에 맞추기</button></div>
+  <div class="row" id="rowBeat"><label class="f">시작~끝 구간을 <input id="fbeats" type="number" min="1" max="256" step="1" value="8" style="width:64px">칸(박)으로</label><span id="fcalc" class="meta"></span></div>
+  <div class="row" id="rowBpm" hidden><label class="f">원본 BPM <input id="fsrc" type="number" min="20" max="400" step="any"></label><button id="fhalf" title="절반으로">÷2</button><button id="fdbl" title="두 배로">×2</button><button id="fdet">다시 추정</button></div>
+  <div class="row"><label class="f">목표 BPM <input id="fdst" type="number" min="20" max="400" step="0.1"></label><span class="meta">완성된 샘플이 이 템포로 바뀌어요.</span></div>
   <div class="cols">
     <div>
       <label class="opt"><input type="radio" name="fm" value="ts" checked><span>음정 유지 (타임 스트레치)<small>속도만 바뀌고 키는 그대로예요.</small></span></label>
@@ -425,7 +429,7 @@ $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a
   if(a==='del'){if(S.clips.some(c=>c.sid===s.id)){push();S.clips=S.clips.filter(c=>c.sid!==s.id)}samples.delete(s.id);renderLib();restart();toast(`"${s.name}" 삭제함`)}});
 
 /* ---------- 첫박·BPM 정리 (시작·끝 막대) ---------- */
-let F=null,fp=[];
+let F=null,fp=[],fMode='beat',fMet=true;
 const fc=$('#fcv'),fg=fc.getContext('2d');
 const fDur=()=>F.w.buf.duration,clampV=v=>Math.max(0,Math.min(fDur()-F.span,v));
 const firstHit=on=>{const top=on.reduce((m,o)=>Math.max(m,o.s),0),fo=on.find(o=>o.s>=top*.35);return fo?fo.t:0};
@@ -433,8 +437,9 @@ function openFit(s){const on=onsets(s.buf);
   $('#fcrop').checked=true;F={s,w:s,rev:false,on,mk:firstHit(on),end:s.buf.duration,v0:0,span:4,grab:null};$('#frev').classList.remove('on');$('#frev').setAttribute('aria-pressed','false');
   $('#fname').textContent=s.name;$('#fsrc').value=s.bpm||detectBpm(s.buf,F.mk)||'';$('#fdst').value=S.bpm;
   const bt=60/(+$('#fsrc').value||120);F.span=Math.min(s.buf.duration,Math.max(1.5,bt*8+.4));F.v0=clampV(F.mk-.2);
-  $('#dfit').showModal();requestAnimationFrame(()=>{drawF();fitInfo()})}
-function drawF(){if(!F)return;const W=fc.clientWidth,H=fc.clientHeight,d=devicePixelRatio||1;if(!W)return;if(fc.width!==Math.round(W*d)||fc.height!==Math.round(H*d)){fc.width=Math.round(W*d);fc.height=Math.round(H*d)}
+  $('#dfit').showModal();setMode(fMode);requestAnimationFrame(()=>{drawF();fitInfo()})}
+function syncBeat(){if(!F||fMode!=='beat')return;const n=Math.round(+$('#fbeats').value),len=F.end-F.mk;if(n>0&&len>.05){const a=n*60/len;$('#fsrc').value=+a.toFixed(4);$('#fcalc').textContent=`→ 원본 템포 ${a.toFixed(2)} BPM`}else $('#fcalc').textContent='박 수를 넣어 주세요'}
+function drawF(){if(!F)return;syncBeat();const W=fc.clientWidth,H=fc.clientHeight,d=devicePixelRatio||1;if(!W)return;if(fc.width!==Math.round(W*d)||fc.height!==Math.round(H*d)){fc.width=Math.round(W*d);fc.height=Math.round(H*d)}
   fg.setTransform(d,0,0,d,0,0);const pps=W/F.span,v0=F.v0,src=+$('#fsrc').value,bt=src>0?60/src:0,mu=css('--mute'),ink=css('--ink'),acc=css('--acc');
   fg.fillStyle=css('--lane');fg.fillRect(0,0,W,H);fg.font='12px "IBM Plex Sans KR",sans-serif';fg.textBaseline='middle';
   if(bt){const k0=Math.ceil((v0-F.mk)/bt),k1=Math.floor((v0+F.span-F.mk)/bt);if(k1-k0<600)for(let k=k0;k<=k1;k++){const px=Math.round((F.mk+k*bt-v0)*pps),bar=k%4===0;fg.fillStyle=mu;fg.globalAlpha=k<0?.18:bar?.75:.3;fg.fillRect(px,0,bar?2:1,H);if(bar&&k>=0&&k/4<999){fg.globalAlpha=.95;fg.fillText(String(k/4+1),px+5,10)}}fg.globalAlpha=1}
@@ -449,7 +454,7 @@ function fitInfo(){if(!F)return;const a=+$('#fsrc').value,b=+$('#fdst').value,cr
   $('#finfo').textContent=a>0&&b>0?`${crop?'선택 구간만 남김 · ':''}길이 ${d.toFixed(2)}초 → ${(d*a/b).toFixed(2)}초 · 속도 ${(b/a*100).toFixed(1)}%`:'원본 BPM과 목표 BPM을 넣어 주세요.'}
 const fT=e=>{const r=fc.getBoundingClientRect();return F.v0+(e.clientX-r.left)/(r.width/F.span)};
 function fMove(e){const pps=fc.clientWidth/F.span,dur=fDur();let t=fT(e);
-  if(F.grab==='end'){t=Math.max(F.mk+.01,Math.min(dur,t));if(!e.altKey){const src=+$('#fsrc').value;if(src>0){const bt=60/src,g=F.mk+Math.round((t-F.mk)/bt)*bt;if(Math.abs(g-t)*pps<14&&g<=dur+1e-6&&g>F.mk)t=Math.min(g,dur)}if(Math.abs(dur-t)*pps<10)t=dur}F.end=t}
+  if(F.grab==='end'){t=Math.max(F.mk+.01,Math.min(dur,t));if(!e.altKey){const src=+$('#fsrc').value;if(src>0&&fMode==='bpm'){const bt=60/src,g=F.mk+Math.round((t-F.mk)/bt)*bt;if(Math.abs(g-t)*pps<14&&g<=dur+1e-6&&g>F.mk)t=Math.min(g,dur)}if(Math.abs(dur-t)*pps<10)t=dur}F.end=t}
   else{t=Math.max(0,Math.min(F.end-.01,t));if(!e.altKey){let best=null,bd=14/pps;for(const o of F.on){const dd=Math.abs(o.t-t);if(dd<bd&&o.t<F.end-.01){bd=dd;best=o}}if(best)t=best.t}F.mk=t}
   drawF();fitInfo()}
 const nearer=e=>{const t=fT(e);return Math.abs(t-F.end)<Math.abs(t-F.mk)?'end':'start'};
@@ -459,8 +464,11 @@ fc.addEventListener('pointerup',()=>{if(F)F.grab=null});
 fc.addEventListener('wheel',e=>{if(!F)return;e.preventDefault();if(e.ctrlKey||e.metaKey){const t=fT(e),r=(t-F.v0)/F.span;F.span=Math.max(.15,Math.min(fDur(),F.span*Math.exp(e.deltaY*.002)));F.v0=clampV(t-r*F.span)}else F.v0=clampV(F.v0+(e.deltaX||e.deltaY)*F.span/fc.clientWidth);drawF()},{passive:false});
 function fJump(dir){const L=F.on.filter(o=>(dir>0?o.t>F.mk+.001:o.t<F.mk-.001)&&o.t<F.end-.01);const o=dir>0?L[0]:L[L.length-1];if(!o)return;F.mk=o.t;if(o.t<F.v0||o.t>F.v0+F.span)F.v0=clampV(o.t-F.span*.15);fStop();drawF();fitInfo()}
 $('#fbar').onclick=()=>{const src=+$('#fsrc').value;if(!(src>0))return toast('원본 BPM을 먼저 넣어 주세요');const bar=240/src,n=Math.floor((fDur()-F.mk)/bar+1e-6);if(n<1)return toast('시작 뒤로 한 마디가 안 돼요');F.end=F.mk+n*bar;F.v0=clampV(F.end-F.span*.85);fStop();drawF();fitInfo();toast(`끝을 ${n}마디 뒤에 맞췄어요`)};
-$('#ffit').onclick=()=>{const n=Math.round(+$('#fbeats').value),len=F.end-F.mk;if(!(n>0))return toast('박 수를 넣어 주세요');if(len<=.05)return toast('구간이 너무 짧아요');
-  const a=n*60/len;$('#fsrc').value=+a.toFixed(4);$('#fcrop').checked=true;drawF();fitInfo();toast(`이 구간이 정확히 ${n}박이 되는 원본 BPM은 ${a.toFixed(2)}이에요`)};
+function setMode(m){fMode=m;$('#mBeat').setAttribute('aria-pressed',m==='beat');$('#mBpm').setAttribute('aria-pressed',m==='bpm');$('#rowBeat').hidden=m!=='beat';$('#rowBpm').hidden=m!=='bpm';$('#fbar').hidden=m!=='bpm';
+  if(F&&m==='bpm')$('#fsrc').value=F.s.bpm||detectBpm(F.w.buf,F.mk)||'';if(m==='beat')$('#fcrop').checked=true;fStop();drawF();fitInfo()}
+$('#mBeat').onclick=()=>setMode('beat');$('#mBpm').onclick=()=>setMode('bpm');
+$('#fbeats').oninput=()=>{drawF();fitInfo()};
+$('#fmet').onclick=e=>{fMet=!fMet;const b=e.currentTarget;b.classList.toggle('on',fMet);b.setAttribute('aria-pressed',fMet);b.textContent=fMet?'메트로놈 켜짐':'메트로놈 꺼짐';if(fp.length){fStop();$('#fplay').click()}};
 $('#fall').onclick=()=>{F.span=fDur();F.v0=0;drawF()};
 $('#frev').onclick=e=>{if(!F)return;fStop();F.rev=!F.rev;const b=F.rev?reverseBuf(F.s.buf):F.s.buf;F.w=F.rev?{buf:b,peaks:peaks(b)}:F.s;F.on=onsets(b);F.end=b.duration;
   if(F.rev){F.mk=0;$('#fcrop').checked=false}else{F.mk=firstHit(F.on);$('#fcrop').checked=true}F.v0=clampV(F.mk-.2);
@@ -468,7 +476,7 @@ $('#frev').onclick=e=>{if(!F)return;fStop();F.rev=!F.rev;const b=F.rev?reverseBu
 $('#fprev').onclick=()=>fJump(-1);$('#fnext').onclick=()=>fJump(1);
 function fStop(){for(const n of fp){try{n.onended=null;n.stop()}catch(e){}}fp=[];$('#fplay').textContent='구간 들어보기'}
 $('#fplay').onclick=async()=>{if(fp.length)return fStop();try{await ctx.resume()}catch(e){}const src=+$('#fsrc').value,bt=src>0?60/src:.5,t=ctx.currentTime+.06,dur=F.end-F.mk;if(dur<=0)return;
-  const n=ctx.createBufferSource();n.buffer=F.w.buf;n.connect(master);n.start(t,F.mk,dur);n.onended=fStop;fp.push(n);if(src>0)for(let k=0;k*bt<dur-.001&&k<2000;k++)fp.push(tick(t+k*bt,k%4===0));$('#fplay').textContent='정지'};
+  const n=ctx.createBufferSource();n.buffer=F.w.buf;n.connect(master);n.start(t,F.mk,dur);n.onended=fStop;fp.push(n);if(src>0&&fMet)for(let k=0;k*bt<dur-.001&&k<2000;k++)fp.push(tick(t+k*bt,k%4===0));$('#fplay').textContent='정지'};
 $('#fsrc').oninput=()=>{drawF();fitInfo()};$('#fdst').oninput=fitInfo;$('#fcrop').onchange=()=>{drawF();fitInfo()};
 $('#fhalf').onclick=()=>{const v=+$('#fsrc').value;if(v>0){$('#fsrc').value=Math.round(v/2*10)/10;drawF();fitInfo()}};
 $('#fdbl').onclick=()=>{const v=+$('#fsrc').value;if(v>0){$('#fsrc').value=Math.round(v*2*10)/10;drawF();fitInfo()}};
