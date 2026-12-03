@@ -186,7 +186,7 @@ function peaks(b){const n=Math.ceil(b.length/BIN),mn=new Float32Array(n),mx=new 
 function wave(cg,s,off,pps,x0,x1,cx,y,h){const p=s.peaks,r=s.buf.sampleRate/BIN,m=y+h/2;
   for(let x=Math.floor(x0);x<x1;x++){const t=off+(x-cx)/pps;const i0=Math.floor(t*r),i1=Math.max(i0+1,Math.floor((t+1/pps)*r));if(i0>=p.n)break;if(i0<0)continue;let lo=1,hi=-1;
     for(let i=i0;i<i1&&i<p.n;i++){if(p.mn[i]<lo)lo=p.mn[i];if(p.mx[i]>hi)hi=p.mx[i]}cg.fillRect(x,m-hi*h/2,1,Math.max(1,(hi-lo)*h/2))}}
-function addSample(name,buf,bpm){const s={id:uid(),name,buf,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
+function addSample(name,buf,bpm){const s={id:uid(),name,buf,src:buf,k:1,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
 
 function detectBpm(b,from=0){const sr=b.sampleRate,hop=Math.round(sr/100),st=Math.floor(from*sr),len=Math.min(b.length-st,sr*60),nF=Math.floor(len/hop);if(nF<300)return null;
   const a=b.getChannelData(0),c=b.numberOfChannels>1?b.getChannelData(1):a,e=new Float32Array(nF),o=new Float32Array(nF);
@@ -360,7 +360,13 @@ addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=ra
 document.addEventListener('click',e=>{const b=e.target.closest('header button,.hsr button');if(b)b.blur()});
 $('#play').onclick=()=>S.playing?stop():play();
 $('#home').onclick=()=>{S.sx=0;seek(0)};
-$('#bpm').onchange=e=>{const v=Math.min(260,Math.max(40,+e.target.value||120));e.target.value=v;S.bpm=v;restart();clock()};
+/* BPM 변경 → 타임라인에 쓰인 샘플을 원본에서 다시 늘이고(음정 유지), 클립 위치도 같은 박자 자리로 옮김 */
+$('#bpm').onchange=e=>{const v=Math.round(Math.min(260,Math.max(40,+e.target.value||120))*10)/10,old=S.bpm;e.target.value=v;if(v===old)return;
+  const r=old/v,used=[...new Set(S.clips.map(c=>c.sid))].map(id=>samples.get(id)).filter(Boolean);
+  const go=()=>{for(const s of used){s.k=(s.k||1)*r;if(Math.abs(s.k-1)<1e-6){s.k=1;s.buf=s.src}else s.buf=stretch(s.src,s.k);s.peaks=peaks(s.buf);if(s.bpm)s.bpm=Math.round(s.bpm/r*10)/10;if(s.first)s.first*=r}
+    for(const c of S.clips){const d=samples.get(c.sid)?.buf.duration||1e9;c.start*=r;c.offset=Math.min(c.offset*r,d-.01);c.len=Math.max(.01,Math.min(c.len*r,d-c.offset))}
+    S.ph*=r;S.sx*=r;S.bpm=v;renderLib();restart();clock();if(used.length)toast(`${old} → ${v} BPM: 클립 ${S.clips.length}개를 새 템포에 맞췄어요`)};
+  if(used.length)busy('새 템포에 맞추는 중…',go);else go()};
 $('#metro').onclick=e=>{S.metro=!S.metro;e.currentTarget.classList.toggle('on',S.metro);e.currentTarget.setAttribute('aria-pressed',S.metro);restart()};
 $('#snap').onclick=e=>{S.snap=!S.snap;e.currentTarget.classList.toggle('on',S.snap);e.currentTarget.setAttribute('aria-pressed',S.snap)};
 $('#zoom').oninput=e=>{const W=cv.clientWidth;setZoom(Math.exp(+e.target.value),S.sx+W/2/S.pps,W/2)};
@@ -535,9 +541,9 @@ const DB=()=>dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('jakeopdae
 const idb=async(store,mode,fn)=>{const d=await DB();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),q=fn(tx.objectStore(store));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})};
 const savedIds=new Set();let lastSaved='',booted=false;
 const setSaved=m=>{$('#saved').textContent=m};
-async function saveAudio(s){try{const b=s.buf,ch=[];for(let i=0;i<b.numberOfChannels;i++)ch.push(b.getChannelData(i));await idb('audio','readwrite',st=>st.put({sr:b.sampleRate,ch},s.id));savedIds.add(s.id)}catch(e){setSaved('저장 공간이 부족해 일부 소리를 저장하지 못했어요')}}
+async function saveAudio(s){try{const b=s.src||s.buf,ch=[];for(let i=0;i<b.numberOfChannels;i++)ch.push(b.getChannelData(i));await idb('audio','readwrite',st=>st.put({sr:b.sampleRate,ch},s.id));savedIds.add(s.id)}catch(e){setSaved('저장 공간이 부족해 일부 소리를 저장하지 못했어요')}}
 const proj=()=>JSON.stringify({v:1,bpm:S.bpm,snap:S.snap,metro:S.metro,pps:S.pps,sx:S.sx,ph:S.playing?cur():S.ph,cur:S.cur,tracks:S.tracks,clips:S.clips,nid,recN,mixN,
-  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0}))});
+  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1}))});
 async function save(){if(!booted)return;const j=proj();if(j===lastSaved)return;
   try{await idb('kv','readwrite',st=>st.put(j,'project'));for(const id of[...savedIds])if(!samples.has(id)){await idb('audio','readwrite',st=>st.delete(id));savedIds.delete(id)}
     lastSaved=j;const d=new Date();setSaved(`자동 저장됨 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){setSaved('자동 저장 실패: 브라우저 저장 공간을 확인해 주세요')}}
@@ -545,7 +551,7 @@ setInterval(save,1500);addEventListener('pagehide',save);document.addEventListen
 $('#reset').onclick=async()=>{if(!confirm('지금 작업과 샘플을 모두 지우고 새로 시작할까요? 되돌릴 수 없어요.'))return;booted=false;stop();try{await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear())}catch(e){}location.reload()};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
-    samples.set(m.id,{id:m.id,name:m.name,bpm:m.bpm,first:m.first,buf:b,peaks:peaks(b)});savedIds.add(m.id)}
+    const k=m.k||1,bb=Math.abs(k-1)>1e-6?stretch(b,k):b;samples.set(m.id,{id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k,buf:bb,peaks:peaks(bb)});savedIds.add(m.id)}
   Object.assign(S,{bpm:P.bpm,snap:P.snap,metro:P.metro,pps:P.pps,sx:P.sx,ph:P.ph,cur:Math.max(0,Math.min(P.cur,P.tracks.length-1)),tracks:P.tracks,clips:P.clips.filter(c=>samples.has(c.sid))});
   nid=Math.max(P.nid,nid);recN=P.recN||0;mixN=P.mixN||0;
   $('#bpm').value=S.bpm;$('#snap').classList.toggle('on',S.snap);$('#snap').setAttribute('aria-pressed',S.snap);$('#metro').classList.toggle('on',S.metro);$('#metro').setAttribute('aria-pressed',S.metro);
