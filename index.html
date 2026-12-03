@@ -142,9 +142,9 @@ dialog.wide{width:min(900px,96vw)}
 
 <dialog id="dfit" class="wide">
   <h3>첫박·BPM 정리 <span id="fname" class="meta"></span></h3>
-  <p class="sub">빨간 선이 첫박이에요. 파형을 눌러 옮기면 가까운 타격에 붙어요(Alt 누르면 자유롭게). 회색 격자가 타격과 겹치면 원본 BPM이 맞은 거예요.</p>
+  <p class="sub"><b style="color:var(--acc)">빨간 막대</b>가 시작(첫박), <b>검은 막대</b>가 끝이에요. 막대 근처를 눌러 끌면 옮겨져요. 시작은 가까운 타격에, 끝은 박자 격자에 붙어요(Alt 누르면 자유롭게). 회색 격자가 타격과 겹치면 원본 BPM이 맞은 거예요.</p>
   <div class="fv"><canvas id="fcv"></canvas></div>
-  <div class="row"><button id="fprev">‹ 이전 타격</button><button id="fnext">다음 타격 ›</button><button id="fplay">첫박부터 들어보기</button><button id="frev" aria-pressed="false" title="샘플을 거꾸로 뒤집어요">역재생</button><span id="fpos" class="meta"></span></div>
+  <div class="row"><button id="fprev">‹ 시작 이전 타격</button><button id="fnext">시작 다음 타격 ›</button><button id="fbar">끝을 마디에 맞추기</button><button id="fall">전체 보기</button><button id="fplay">구간 들어보기</button><button id="frev" aria-pressed="false" title="샘플을 거꾸로 뒤집어요">역재생</button><span id="fpos" class="meta"></span></div>
   <div class="row"><label class="f">원본 BPM <input id="fsrc" type="number" min="20" max="400" step="0.1"></label><button id="fhalf" title="절반으로">÷2</button><button id="fdbl" title="두 배로">×2</button><button id="fdet">다시 추정</button><span>→</span><label class="f">목표 BPM <input id="fdst" type="number" min="20" max="400" step="0.1"></label></div>
   <div class="cols">
     <div>
@@ -152,7 +152,7 @@ dialog.wide{width:min(900px,96vw)}
       <label class="opt"><input type="radio" name="fm" value="rs"><span>속도와 음정 함께 (테이프 방식)<small>가장 깨끗하지만 빨라지면 음이 올라가요.</small></span></label>
     </div>
     <div>
-      <label class="opt"><input type="checkbox" id="fcrop" checked><span>첫박 앞부분 잘라내기<small>샘플이 정확히 첫박에서 시작해요.</small></span></label>
+      <label class="opt"><input type="checkbox" id="fcrop" checked><span>시작~끝 막대 밖 잘라내기<small>샘플이 정확히 시작 막대에서 시작해 끝 막대에서 끝나요.</small></span></label>
       <label class="opt"><input type="checkbox" id="fplace" checked><span>타임라인에 바로 놓기<small>선택한 트랙, 재생 헤드가 있는 마디의 첫박에 맞춰요.</small></span></label>
     </div>
   </div>
@@ -219,8 +219,8 @@ function onsets(b){const sr=b.sampleRate,hop=256,C=b.numberOfChannels,ch=[...Arr
   return res.map(r=>{const i0=(r.f-1)*hop,a=Math.max(0,i0-Math.round(sr*.012)),z=Math.min(b.length,i0+Math.round(sr*.02));let pk=0;for(let i=a;i<z;i++)pk=Math.max(pk,Math.abs(mono(i)));
     let k=a;while(k<z&&Math.abs(mono(k))<pk*.2)k++;const lim=k-Math.round(sr*.002);while(k>Math.max(a,lim)&&Math.sign(mono(k-1))===Math.sign(mono(k)))k--;return{t:k/sr,s:r.s}})}
 function reverseBuf(b){const nb=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice();z.reverse();nb.copyToChannel(z,c)}return nb}
-function sliceBuf(b,t){const s=Math.round(t*b.sampleRate),n=Math.max(1,b.length-s),nb=ctx.createBuffer(b.numberOfChannels,n,b.sampleRate);
-  for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice(s);for(let i=0;i<32&&i<z.length;i++)z[i]*=i/32;nb.copyToChannel(z,c)}return nb}
+function sliceBuf(b,t,t2){const sr=b.sampleRate,s=Math.round(t*sr),e=t2==null?b.length:Math.min(b.length,Math.round(t2*sr)),n=Math.max(1,e-s),nb=ctx.createBuffer(b.numberOfChannels,n,sr);
+  for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice(s,s+n);for(let i=0;i<32&&i<z.length;i++){z[i]*=i/32;if(t2!=null)z[z.length-1-i]*=i/32}nb.copyToChannel(z,c)}return nb}
 
 /* 음정 유지 타임 스트레치 (WSOLA). f = 새 길이 / 원래 길이 */
 function stretch(b,f){const sr=b.sampleRate,N=sr>60000?4096:2048,H=N/2,TOL=N/4,len=b.length,out=Math.ceil(len*f),C=b.numberOfChannels,D=8;
@@ -423,40 +423,49 @@ $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a
   if(a==='mp3')busy('MP3로 변환 중…',async()=>dl(await mp3(s.buf),safe(s.name)+'.mp3'));
   if(a==='del'){if(S.clips.some(c=>c.sid===s.id)){push();S.clips=S.clips.filter(c=>c.sid!==s.id)}samples.delete(s.id);renderLib();restart();toast(`"${s.name}" 삭제함`)}});
 
-/* ---------- 첫박·BPM 정리 ---------- */
+/* ---------- 첫박·BPM 정리 (시작·끝 막대) ---------- */
 let F=null,fp=[];
 const fc=$('#fcv'),fg=fc.getContext('2d');
-const clampV=v=>Math.max(0,Math.min(F.w.buf.duration-F.span,v));
-function openFit(s){const on=onsets(s.buf),top=on.reduce((m,o)=>Math.max(m,o.s),0),fo=on.find(o=>o.s>=top*.35);
-  $('#fcrop').checked=true;F={s,w:s,rev:false,on,mk:fo?fo.t:0,v0:0,span:4,drag:false};$('#frev').classList.remove('on');$('#frev').setAttribute('aria-pressed','false');
+const fDur=()=>F.w.buf.duration,clampV=v=>Math.max(0,Math.min(fDur()-F.span,v));
+const firstHit=on=>{const top=on.reduce((m,o)=>Math.max(m,o.s),0),fo=on.find(o=>o.s>=top*.35);return fo?fo.t:0};
+function openFit(s){const on=onsets(s.buf);
+  $('#fcrop').checked=true;F={s,w:s,rev:false,on,mk:firstHit(on),end:s.buf.duration,v0:0,span:4,grab:null};$('#frev').classList.remove('on');$('#frev').setAttribute('aria-pressed','false');
   $('#fname').textContent=s.name;$('#fsrc').value=s.bpm||detectBpm(s.buf,F.mk)||'';$('#fdst').value=S.bpm;
   const bt=60/(+$('#fsrc').value||120);F.span=Math.min(s.buf.duration,Math.max(1.5,bt*8+.4));F.v0=clampV(F.mk-.2);
   $('#dfit').showModal();requestAnimationFrame(()=>{drawF();fitInfo()})}
 function drawF(){if(!F)return;const W=fc.clientWidth,H=fc.clientHeight,d=devicePixelRatio||1;if(!W)return;if(fc.width!==Math.round(W*d)||fc.height!==Math.round(H*d)){fc.width=Math.round(W*d);fc.height=Math.round(H*d)}
-  fg.setTransform(d,0,0,d,0,0);const pps=W/F.span,v0=F.v0,src=+$('#fsrc').value,bt=src>0?60/src:0,mu=css('--mute');
+  fg.setTransform(d,0,0,d,0,0);const pps=W/F.span,v0=F.v0,src=+$('#fsrc').value,bt=src>0?60/src:0,mu=css('--mute'),ink=css('--ink'),acc=css('--acc');
   fg.fillStyle=css('--lane');fg.fillRect(0,0,W,H);fg.font='12px "IBM Plex Sans KR",sans-serif';fg.textBaseline='middle';
   if(bt){const k0=Math.ceil((v0-F.mk)/bt),k1=Math.floor((v0+F.span-F.mk)/bt);if(k1-k0<600)for(let k=k0;k<=k1;k++){const px=Math.round((F.mk+k*bt-v0)*pps),bar=k%4===0;fg.fillStyle=mu;fg.globalAlpha=k<0?.18:bar?.75:.3;fg.fillRect(px,0,bar?2:1,H);if(bar&&k>=0&&k/4<999){fg.globalAlpha=.95;fg.fillText(String(k/4+1),px+5,10)}}fg.globalAlpha=1}
-  fg.fillStyle=css('--ink');fg.globalAlpha=.85;wave(fg,F.w,v0,pps,0,W,0,20,H-32);fg.globalAlpha=1;
+  fg.fillStyle=ink;fg.globalAlpha=.85;wave(fg,F.w,v0,pps,0,W,0,20,H-32);fg.globalAlpha=1;
   fg.fillStyle=mu;for(const o of F.on){const px=(o.t-v0)*pps;if(px>=0&&px<=W)fg.fillRect(Math.round(px),H-9,1,9)}
-  const mx=(F.mk-v0)*pps;if($('#fcrop').checked&&mx>0){fg.fillStyle='#000';fg.globalAlpha=.22;fg.fillRect(0,0,Math.min(mx,W),H);fg.globalAlpha=1}
-  if(mx>=-2&&mx<=W+2){fg.fillStyle=css('--acc');fg.fillRect(Math.round(mx)-1,0,2,H);fg.beginPath();fg.moveTo(mx-7,H);fg.lineTo(mx+7,H);fg.lineTo(mx,H-10);fg.fill()}
-  $('#fpos').textContent=`첫박 위치 ${F.mk.toFixed(3)}초`}
-function fitInfo(){if(!F)return;const a=+$('#fsrc').value,b=+$('#fdst').value,crop=$('#fcrop').checked,d=F.w.buf.duration-(crop?F.mk:0);
-  $('#finfo').textContent=a>0&&b>0?`${crop&&F.mk>0?`앞부분 ${F.mk.toFixed(2)}초 잘라냄 · `:''}길이 ${d.toFixed(2)}초 → ${(d*a/b).toFixed(2)}초 · 속도 ${(b/a*100).toFixed(1)}%`:'원본 BPM과 목표 BPM을 넣어 주세요.'}
+  const sx=(F.mk-v0)*pps,ex=(F.end-v0)*pps;
+  if($('#fcrop').checked){fg.fillStyle='#000';fg.globalAlpha=.24;if(sx>0)fg.fillRect(0,0,Math.min(sx,W),H);if(ex<W)fg.fillRect(Math.max(0,ex),0,W,H);fg.globalAlpha=1}
+  const bar=(x,c,label,right)=>{if(x<-2||x>W+2)return;fg.fillStyle=c;fg.fillRect(Math.round(x)-1,0,3,H);fg.fillRect(right?x-30:x-1,H-24,32,24);fg.save();fg.fillStyle='#fff';fg.font='600 12px "IBM Plex Sans KR",sans-serif';fg.textAlign='center';fg.fillText(label,right?x-14:x+15,H-12);fg.restore()};
+  bar(sx,acc,'시작',false);bar(ex,ink,'끝',true);
+  const len=F.end-F.mk;$('#fpos').textContent=`시작 ${F.mk.toFixed(3)}초 · 끝 ${F.end.toFixed(3)}초 · ${len.toFixed(2)}초${bt?` (${(len/bt).toFixed(1)}박)`:''}`}
+function fitInfo(){if(!F)return;const a=+$('#fsrc').value,b=+$('#fdst').value,crop=$('#fcrop').checked,d=crop?F.end-F.mk:fDur();
+  $('#finfo').textContent=a>0&&b>0?`${crop?'선택 구간만 남김 · ':''}길이 ${d.toFixed(2)}초 → ${(d*a/b).toFixed(2)}초 · 속도 ${(b/a*100).toFixed(1)}%`:'원본 BPM과 목표 BPM을 넣어 주세요.'}
 const fT=e=>{const r=fc.getBoundingClientRect();return F.v0+(e.clientX-r.left)/(r.width/F.span)};
-function fSet(e){let t=Math.max(0,Math.min(F.w.buf.duration-.01,fT(e)));if(!e.altKey){const px=fc.clientWidth/F.span;let best=null,bd=14/px;for(const o of F.on){const dd=Math.abs(o.t-t);if(dd<bd){bd=dd;best=o}}if(best)t=best.t}F.mk=t;drawF();fitInfo()}
-fc.addEventListener('pointerdown',e=>{if(!F)return;fc.setPointerCapture(e.pointerId);F.drag=true;fStop();fSet(e)});
-fc.addEventListener('pointermove',e=>{if(F&&F.drag)fSet(e)});
-fc.addEventListener('pointerup',()=>{if(F)F.drag=false});
-fc.addEventListener('wheel',e=>{if(!F)return;e.preventDefault();if(e.ctrlKey||e.metaKey){const t=fT(e),r=(t-F.v0)/F.span;F.span=Math.max(.15,Math.min(F.w.buf.duration,F.span*Math.exp(e.deltaY*.002)));F.v0=clampV(t-r*F.span)}else F.v0=clampV(F.v0+(e.deltaX||e.deltaY)*F.span/fc.clientWidth);drawF()},{passive:false});
-function fJump(dir){const L=F.on.filter(o=>dir>0?o.t>F.mk+.001:o.t<F.mk-.001);const o=dir>0?L[0]:L[L.length-1];if(!o)return;F.mk=o.t;if(o.t<F.v0||o.t>F.v0+F.span)F.v0=clampV(o.t-F.span*.15);fStop();drawF();fitInfo()}
-$('#frev').onclick=e=>{if(!F)return;fStop();F.rev=!F.rev;const b=F.rev?reverseBuf(F.s.buf):F.s.buf;F.w=F.rev?{buf:b,peaks:peaks(b)}:F.s;F.on=onsets(b);
-  if(F.rev){F.mk=0;$('#fcrop').checked=false}else{const top=F.on.reduce((m,o)=>Math.max(m,o.s),0),fo=F.on.find(o=>o.s>=top*.35);F.mk=fo?fo.t:0;$('#fcrop').checked=true}F.v0=clampV(F.mk-.2);
+function fMove(e){const pps=fc.clientWidth/F.span,dur=fDur();let t=fT(e);
+  if(F.grab==='end'){t=Math.max(F.mk+.01,Math.min(dur,t));if(!e.altKey){const src=+$('#fsrc').value;if(src>0){const bt=60/src,g=F.mk+Math.round((t-F.mk)/bt)*bt;if(Math.abs(g-t)*pps<14&&g<=dur+1e-6&&g>F.mk)t=Math.min(g,dur)}if(Math.abs(dur-t)*pps<10)t=dur}F.end=t}
+  else{t=Math.max(0,Math.min(F.end-.01,t));if(!e.altKey){let best=null,bd=14/pps;for(const o of F.on){const dd=Math.abs(o.t-t);if(dd<bd&&o.t<F.end-.01){bd=dd;best=o}}if(best)t=best.t}F.mk=t}
+  drawF();fitInfo()}
+const nearer=e=>{const t=fT(e);return Math.abs(t-F.end)<Math.abs(t-F.mk)?'end':'start'};
+fc.addEventListener('pointerdown',e=>{if(!F)return;fc.setPointerCapture(e.pointerId);fStop();F.grab=nearer(e);fMove(e)});
+fc.addEventListener('pointermove',e=>{if(!F)return;if(F.grab&&e.buttons)return fMove(e);F.grab=null;const pps=fc.clientWidth/F.span,t=fT(e);fc.style.cursor=Math.min(Math.abs(t-F.mk),Math.abs(t-F.end))*pps<10?'ew-resize':'crosshair'});
+fc.addEventListener('pointerup',()=>{if(F)F.grab=null});
+fc.addEventListener('wheel',e=>{if(!F)return;e.preventDefault();if(e.ctrlKey||e.metaKey){const t=fT(e),r=(t-F.v0)/F.span;F.span=Math.max(.15,Math.min(fDur(),F.span*Math.exp(e.deltaY*.002)));F.v0=clampV(t-r*F.span)}else F.v0=clampV(F.v0+(e.deltaX||e.deltaY)*F.span/fc.clientWidth);drawF()},{passive:false});
+function fJump(dir){const L=F.on.filter(o=>(dir>0?o.t>F.mk+.001:o.t<F.mk-.001)&&o.t<F.end-.01);const o=dir>0?L[0]:L[L.length-1];if(!o)return;F.mk=o.t;if(o.t<F.v0||o.t>F.v0+F.span)F.v0=clampV(o.t-F.span*.15);fStop();drawF();fitInfo()}
+$('#fbar').onclick=()=>{const src=+$('#fsrc').value;if(!(src>0))return toast('원본 BPM을 먼저 넣어 주세요');const bar=240/src,n=Math.floor((fDur()-F.mk)/bar+1e-6);if(n<1)return toast('시작 뒤로 한 마디가 안 돼요');F.end=F.mk+n*bar;F.v0=clampV(F.end-F.span*.85);fStop();drawF();fitInfo();toast(`끝을 ${n}마디 뒤에 맞췄어요`)};
+$('#fall').onclick=()=>{F.span=fDur();F.v0=0;drawF()};
+$('#frev').onclick=e=>{if(!F)return;fStop();F.rev=!F.rev;const b=F.rev?reverseBuf(F.s.buf):F.s.buf;F.w=F.rev?{buf:b,peaks:peaks(b)}:F.s;F.on=onsets(b);F.end=b.duration;
+  if(F.rev){F.mk=0;$('#fcrop').checked=false}else{F.mk=firstHit(F.on);$('#fcrop').checked=true}F.v0=clampV(F.mk-.2);
   e.currentTarget.classList.toggle('on',F.rev);e.currentTarget.setAttribute('aria-pressed',F.rev);drawF();fitInfo()};
 $('#fprev').onclick=()=>fJump(-1);$('#fnext').onclick=()=>fJump(1);
-function fStop(){for(const n of fp){try{n.onended=null;n.stop()}catch(e){}}fp=[];$('#fplay').textContent='첫박부터 들어보기'}
-$('#fplay').onclick=async()=>{if(fp.length)return fStop();try{await ctx.resume()}catch(e){}const src=+$('#fsrc').value,bt=src>0?60/src:.5,t=ctx.currentTime+.06,dur=Math.min(bt*8,F.w.buf.duration-F.mk);if(dur<=0)return;
-  const n=ctx.createBufferSource();n.buffer=F.w.buf;n.connect(master);n.start(t,F.mk,dur);n.onended=fStop;fp.push(n);if(src>0)for(let k=0;k*bt<dur-.001;k++)fp.push(tick(t+k*bt,k%4===0));$('#fplay').textContent='정지'};
+function fStop(){for(const n of fp){try{n.onended=null;n.stop()}catch(e){}}fp=[];$('#fplay').textContent='구간 들어보기'}
+$('#fplay').onclick=async()=>{if(fp.length)return fStop();try{await ctx.resume()}catch(e){}const src=+$('#fsrc').value,bt=src>0?60/src:.5,t=ctx.currentTime+.06,dur=F.end-F.mk;if(dur<=0)return;
+  const n=ctx.createBufferSource();n.buffer=F.w.buf;n.connect(master);n.start(t,F.mk,dur);n.onended=fStop;fp.push(n);if(src>0)for(let k=0;k*bt<dur-.001&&k<2000;k++)fp.push(tick(t+k*bt,k%4===0));$('#fplay').textContent='정지'};
 $('#fsrc').oninput=()=>{drawF();fitInfo()};$('#fdst').oninput=fitInfo;$('#fcrop').onchange=()=>{drawF();fitInfo()};
 $('#fhalf').onclick=()=>{const v=+$('#fsrc').value;if(v>0){$('#fsrc').value=Math.round(v/2*10)/10;drawF();fitInfo()}};
 $('#fdbl').onclick=()=>{const v=+$('#fsrc').value;if(v>0){$('#fsrc').value=Math.round(v*2*10)/10;drawF();fitInfo()}};
@@ -465,10 +474,10 @@ $('#fcancel').onclick=()=>$('#dfit').close();
 $('#dfit').addEventListener('close',fStop);
 new ResizeObserver(()=>drawF()).observe(fc);
 $('#fok').onclick=()=>{const a=+$('#fsrc').value,b=+$('#fdst').value;if(!(a>0&&b>0))return fitInfo();
-  const s=F.s,f=a/b,mode=document.querySelector('[name=fm]:checked').value,crop=$('#fcrop').checked,place=$('#fplace').checked,mk=F.mk;const rev=F.rev,src0=F.w.buf;if(!rev){s.bpm=a;s.first=mk}$('#dfit').close();
+  const s=F.s,f=a/b,mode=document.querySelector('[name=fm]:checked').value,crop=$('#fcrop').checked,place=$('#fplace').checked,mk=F.mk,end=F.end,full=end>=fDur()-1e-4;const rev=F.rev;if(!rev){s.bpm=a;s.first=mk}$('#dfit').close();
   busy(Math.abs(f-1)>1e-4&&mode==='ts'?'음정을 지키며 템포 맞추는 중…':'정리하는 중…',()=>{
     /* 항상 손대지 않은 원본(src)에서 출발: 자르기·뒤집기는 무손실로 원본에 적용하고, 늘이기는 누적 배율 K로 딱 한 번만 */
-    const k0=s.k||1,K=k0*f;let base=rev?reverseBuf(s.src):s.src;if(crop&&mk>0)base=sliceBuf(base,mk/k0);
+    const k0=s.k||1,K=k0*f;let base=rev?reverseBuf(s.src):s.src;if(crop&&(mk>0||!full))base=sliceBuf(base,mk/k0,full?null:end/k0);
     let buf,o;if(mode==='ts'){buf=Math.abs(K-1)>1e-6?stretch(base,K):base;o={src:base,k:Math.abs(K-1)>1e-6?K:1}}else{buf=Math.abs(K-1)>1e-6?resample(base,K):base;o={}}
     const ns=addSample(`${s.name}${rev?' · 역재생':''} · ${Math.round(b*10)/10}BPM`,buf,b,o);ns.first=crop?0:mk*f;renderLib();
     if(place){const bar=4*beat(),at=Math.floor(S.ph/bar+1e-6)*bar;addClip(ns.id,S.cur,at,true);toast(`"${ns.name}" → ${S.tracks[S.cur].name} ${Math.round(at/bar)+1}마디 첫박에 놓았어요`)}
