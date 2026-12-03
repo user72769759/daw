@@ -449,6 +449,7 @@ function drawF(){if(!F)return;syncBeat();const W=fc.clientWidth,H=fc.clientHeigh
   if($('#fcrop').checked){fg.fillStyle='#000';fg.globalAlpha=.24;if(sx>0)fg.fillRect(0,0,Math.min(sx,W),H);if(ex<W)fg.fillRect(Math.max(0,ex),0,W,H);fg.globalAlpha=1}
   const bar=(x,c,label,right)=>{if(x<-2||x>W+2)return;fg.fillStyle=c;fg.fillRect(Math.round(x)-1,0,3,H);fg.fillRect(right?x-30:x-1,H-24,32,24);fg.save();fg.fillStyle='#fff';fg.font='600 12px "IBM Plex Sans KR",sans-serif';fg.textAlign='center';fg.fillText(label,right?x-14:x+15,H-12);fg.restore()};
   bar(sx,acc,'시작',false);bar(ex,ink,'끝',true);
+  if(F.play&&F.play.pos!=null){const px=Math.round((F.play.pos-v0)*pps);if(px>=0&&px<=W){fg.fillStyle='#1f7aff';fg.fillRect(px-1,0,2,H);fg.beginPath();fg.moveTo(px-6,0);fg.lineTo(px+6,0);fg.lineTo(px,8);fg.fill()}}
   const len=F.end-F.mk;$('#fpos').textContent=`시작 ${F.mk.toFixed(3)}초 · 끝 ${F.end.toFixed(3)}초 · ${len.toFixed(2)}초${bt?` (${(len/bt).toFixed(1)}박)`:''}`}
 function fitInfo(){if(!F)return;const a=+$('#fsrc').value,b=+$('#fdst').value,crop=$('#fcrop').checked,d=crop?F.end-F.mk:fDur();
   $('#finfo').textContent=a>0&&b>0?`${crop?'선택 구간만 남김 · ':''}길이 ${d.toFixed(2)}초 → ${(d*a/b).toFixed(2)}초 · 속도 ${(b/a*100).toFixed(1)}%`:'원본 BPM과 목표 BPM을 넣어 주세요.'}
@@ -474,9 +475,10 @@ $('#frev').onclick=e=>{if(!F)return;fStop();F.rev=!F.rev;const b=F.rev?reverseBu
   if(F.rev){F.mk=0;$('#fcrop').checked=false}else{F.mk=firstHit(F.on);$('#fcrop').checked=true}F.v0=clampV(F.mk-.2);
   e.currentTarget.classList.toggle('on',F.rev);e.currentTarget.setAttribute('aria-pressed',F.rev);drawF();fitInfo()};
 $('#fprev').onclick=()=>fJump(-1);$('#fnext').onclick=()=>fJump(1);
-function fStop(){for(const n of fp){try{n.onended=null;n.stop()}catch(e){}}fp=[];$('#fplay').textContent='구간 들어보기'}
+function fStop(){for(const n of fp){try{n.onended=null;n.stop()}catch(e){}}fp=[];$('#fplay').textContent='구간 들어보기';if(F&&F.play){F.play=null;drawF()}}
+function fTick(){if(!F||!F.play||!fp.length)return;const P=F.play,pos=Math.min(P.from+P.dur,P.from+Math.max(0,ctx.currentTime-P.t0));P.pos=pos;if(pos<F.v0||pos>F.v0+F.span*.95)F.v0=clampV(pos-F.span*.1);drawF();requestAnimationFrame(fTick)}
 $('#fplay').onclick=async()=>{if(fp.length)return fStop();try{await ctx.resume()}catch(e){}const src=+$('#fsrc').value,bt=src>0?60/src:.5,t=ctx.currentTime+.06,dur=F.end-F.mk;if(dur<=0)return;
-  const n=ctx.createBufferSource();n.buffer=F.w.buf;n.connect(master);n.start(t,F.mk,dur);n.onended=fStop;fp.push(n);if(src>0&&fMet)for(let k=0;k*bt<dur-.001&&k<2000;k++)fp.push(tick(t+k*bt,k%4===0));$('#fplay').textContent='정지'};
+  const n=ctx.createBufferSource();n.buffer=F.w.buf;n.connect(master);n.start(t,F.mk,dur);n.onended=fStop;fp.push(n);if(src>0&&fMet)for(let k=0;k*bt<dur-.001&&k<2000;k++)fp.push(tick(t+k*bt,k%4===0));$('#fplay').textContent='정지';F.play={t0:t,from:F.mk,dur,pos:null};requestAnimationFrame(fTick)};
 $('#fsrc').oninput=()=>{drawF();fitInfo()};$('#fdst').oninput=fitInfo;$('#fcrop').onchange=()=>{drawF();fitInfo()};
 $('#fhalf').onclick=()=>{const v=+$('#fsrc').value;if(v>0){$('#fsrc').value=Math.round(v/2*10)/10;drawF();fitInfo()}};
 $('#fdbl').onclick=()=>{const v=+$('#fsrc').value;if(v>0){$('#fsrc').value=Math.round(v*2*10)/10;drawF();fitInfo()}};
