@@ -89,7 +89,7 @@ dialog.wide{width:min(900px,96vw)}
 .fv{position:relative;height:190px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #fcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--lane);margin:6px 0 2px}.seg button{border:0;background:none;height:36px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.abig{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px}#aval{font-size:52px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}.abig .u{font-size:18px;font-weight:600}
+.abig{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px}#aval,#pval{font-size:52px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}.abig .u{font-size:18px;font-weight:600}
 .fv.ac{height:140px}#acv{position:absolute;inset:0;width:100%;height:100%}
 #acands button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
@@ -187,6 +187,16 @@ dialog.wide{width:min(900px,96vw)}
   <div class="row"><button id="aplay">메트로놈과 들어보기</button><span class="meta">원본 샘플에 고른 BPM의 박자를 겹쳐 들려줘요.</span></div>
   <div class="act"><button id="aclose">닫기</button><button id="aok" class="pri">이 BPM으로 저장</button></div>
 </dialog>
+<dialog id="dpit">
+  <h3>피치 (음높이) <span id="pname" class="meta"></span></h3>
+  <div class="abig"><span id="pval">0</span><span class="u">반음</span><span id="pinfo" class="meta"></span></div>
+  <input id="psemi" type="range" min="-24" max="24" step="1" value="0" aria-label="반음" style="width:100%">
+  <div class="row"><button data-d="-12">−1옥타브</button><button data-d="-1">−1 반음</button><button data-d="1">+1 반음</button><button data-d="12">+1옥타브</button><button id="p0">원래대로</button></div>
+  <label class="f" style="color:var(--ink)">미세 조정 <input id="pcent" type="range" min="-50" max="50" step="1" value="0" style="flex:1"><span id="pcv" class="meta" style="min-width:56px">0센트</span></label>
+  <p class="sub">빠르기(템포)는 그대로 두고 음높이만 바꿔요. 반음 1칸 = 피아노 건반 한 칸, 12반음 = 한 옥타브. 원본에서 매번 새로 계산해서 몇 번을 바꿔도 음질이 쌓여서 나빠지지 않아요.</p>
+  <div class="row"><button id="pplay">미리 들어보기</button><span class="meta">앞 8초를 바꾼 음높이로 들려줘요</span></div>
+  <div class="act"><button id="pcancel">취소</button><button id="pok" class="pri">적용</button></div>
+</dialog>
 <div id="toast" role="status"></div><div id="busy"></div>
 
 <script>
@@ -216,7 +226,7 @@ function peaks(b){const n=Math.ceil(b.length/BIN),mn=new Float32Array(n),mx=new 
 function wave(cg,s,off,pps,x0,x1,cx,y,h){const p=s.peaks,r=s.buf.sampleRate/BIN,m=y+h/2;
   for(let x=Math.floor(x0);x<x1;x++){const t=off+(x-cx)/pps;const i0=Math.floor(t*r),i1=Math.max(i0+1,Math.floor((t+1/pps)*r));if(i0>=p.n)break;if(i0<0)continue;let lo=1,hi=-1;
     for(let i=i0;i<i1&&i<p.n;i++){if(p.mn[i]<lo)lo=p.mn[i];if(p.mx[i]>hi)hi=p.mx[i]}cg.fillRect(x,m-hi*h/2,1,Math.max(1,(hi-lo)*h/2))}}
-function addSample(name,buf,bpm,o={}){const s={id:uid(),name,buf,src:o.src||buf,k:o.k||1,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
+function addSample(name,buf,bpm,o={}){if(o.pitch&&o.src){const t={src:o.src,k:o.k||1,pitch:o.pitch};buf=render(t)}const s={id:uid(),name,buf,src:o.src||buf,k:o.k||1,pitch:(o.src&&o.pitch)||0,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
 
 function detectBpm(b,from=0){try{const r=analyzeBpm(b,from);if(r)return Math.round(r.bpm*10)/10}catch(e){}return detectBpmOld(b,from)}
 function detectBpmOld(b,from=0){const sr=b.sampleRate,hop=Math.round(sr/100),st=Math.floor(from*sr),len=Math.min(b.length-st,sr*60),nF=Math.floor(len/hop);if(nF<300)return null;
@@ -268,6 +278,14 @@ function onsets(b){const sr=b.sampleRate,hop=256,C=b.numberOfChannels,ch=[...Arr
 function reverseBuf(b){const nb=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice();z.reverse();nb.copyToChannel(z,c)}return nb}
 function sliceBuf(b,t,t2){const sr=b.sampleRate,s=Math.round(t*sr),e=t2==null?b.length:Math.min(b.length,Math.round(t2*sr)),n=Math.max(1,e-s),nb=ctx.createBuffer(b.numberOfChannels,n,sr);
   for(let c=0;c<b.numberOfChannels;c++){const z=b.getChannelData(c).slice(s,s+n);for(let i=0;i<32&&i<z.length;i++){z[i]*=i/32;if(t2!=null)z[z.length-1-i]*=i/32}nb.copyToChannel(z,c)}return nb}
+
+/* 고품질 리샘플(Lanczos 8탭, 피치 올릴 땐 앨리어싱 방지 필터 포함). speed>1이면 짧아지고 음이 올라감 */
+const LZ=(()=>{const a=8,R=512,t=new Float32Array(2*a*R+2);for(let i=0;i<t.length;i++){const x=i/R-a;t[i]=x===0?1:Math.abs(x)>=a?0:a*Math.sin(Math.PI*x)*Math.sin(Math.PI*x/a)/(Math.PI*Math.PI*x*x)}return{a,R,t}})();
+function resampleHQ(b,speed){const{a,R,t}=LZ,len=b.length,out=Math.max(1,Math.round(len/speed)),fc=Math.min(1,1/speed),C=b.numberOfChannels,nb=ctx.createBuffer(C,out,b.sampleRate),span=Math.ceil(a/fc);
+  for(let c=0;c<C;c++){const x=b.getChannelData(c),z=nb.getChannelData(c);for(let i=0;i<out;i++){const p=i*speed,j0=Math.floor(p);let s=0;
+    for(let j=j0-span+1;j<=j0+span;j++){if(j<0||j>=len)continue;const u=(p-j)*fc;if(u<=-a||u>=a)continue;const q=(u+a)*R,qi=q|0;s+=x[j]*(t[qi]+(t[qi+1]-t[qi])*(q-qi))}z[i]=s*fc}}return nb}
+/* 원본에서 한 번에: 템포 배율 k + 피치(반음). 피치는 '늘이기 후 리샘플'로 길이는 그대로 */
+function render(s){const k=s.k||1,p=Math.pow(2,(s.pitch||0)/12),src=s.src;if(Math.abs(p-1)<1e-6)return Math.abs(k-1)<1e-6?src:stretch(src,k);const kp=k*p;return resampleHQ(Math.abs(kp-1)<1e-6?src:stretch(src,kp),p)}
 
 /* 음정 유지 타임 스트레치 (WSOLA). f = 새 길이 / 원래 길이 */
 function stretch(b,f){const sr=b.sampleRate,N=sr>60000?4096:2048,H=N/2,TOL=N/4,len=b.length,out=Math.ceil(len*f),C=b.numberOfChannels,D=8;
@@ -421,7 +439,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('header button,.h
 $('#play').onclick=()=>S.playing?stop():play();
 $('#home').onclick=()=>{S.sx=0;seek(0)};
 /* 샘플 길이 배율 바꾸기(원본에서 한 번만 계산) + 그 샘플을 쓰는 클립도 같은 비율로 */
-function retime(s,ratio){if(Math.abs(ratio-1)<1e-6)return;s.k=(s.k||1)*ratio;if(Math.abs(s.k-1)<1e-6){s.k=1;s.buf=s.src}else s.buf=stretch(s.src,s.k);s.peaks=peaks(s.buf);if(s.first)s.first*=ratio;
+function retime(s,ratio){if(Math.abs(ratio-1)<1e-6)return;s.k=(s.k||1)*ratio;if(Math.abs(s.k-1)<1e-6)s.k=1;s.buf=render(s);s.peaks=peaks(s.buf);if(s.first)s.first*=ratio;
   if(s.bpm)s.bpm=Math.round(s.bpm/ratio*100)/100;const d=s.buf.duration;for(const c of S.clips)if(c.sid===s.id){c.offset=Math.min(c.offset*ratio,d-.01);c.len=Math.max(.01,Math.min(c.len*ratio,d-c.offset))}}
 /* 타임라인에 놓인 샘플은 항상 프로젝트 템포로 재생: BPM을 아는 샘플이 다르면 맞춤 */
 const conform=s=>{if(!s||!s.bpm||Math.abs(s.bpm-S.bpm)<.01)return false;retime(s,s.bpm/S.bpm);s.bpm=S.bpm;return true};
@@ -472,7 +490,7 @@ let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{con
 
 /* ---------- 샘플 선반 ---------- */
 function renderLib(){const L=$('#cards');if(!samples.size){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
+  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
 $('#cards').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c){e.dataTransfer.setData('text/x-sample',c.dataset.id);e.dataTransfer.effectAllowed='copy'}});
 $('#cards').addEventListener('change',e=>{if(!e.target.classList.contains('sn'))return;samples.get(+e.target.closest('.card').dataset.id).name=e.target.value||'이름 없음';draw()});
@@ -480,7 +498,8 @@ $('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-a
   if(a==='add')addClip(s.id,S.cur,S.ph);
   if(a==='fit')openFit(s);
   if(a==='ana')openAna(s);
-  if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1});toast(`"${ns.name}" 만들었어요`)}
+  if(a==='pitch')openPitch(s);
+  if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1,pitch:s.pitch||0});toast(`"${ns.name}" 만들었어요`)}
   if(a==='wav')busy('WAV 만드는 중…',()=>dl(wav(s.buf),safe(s.name)+'.wav'));
   if(a==='mp3')busy('MP3로 변환 중…',async()=>dl(await mp3(s.buf),safe(s.name)+'.mp3'));
   if(a==='del'){if(S.clips.some(c=>c.sid===s.id)){push();S.clips=S.clips.filter(c=>c.sid!==s.id)}samples.delete(s.id);renderLib();restart();toast(`"${s.name}" 삭제함`)}});
@@ -549,7 +568,7 @@ $('#fok').onclick=()=>{const a=+$('#fsrc').value,b=+$('#fdst').value;if(!(a>0&&b
   busy(Math.abs(f-1)>1e-4&&mode==='ts'?'음정을 지키며 템포 맞추는 중…':'정리하는 중…',()=>{
     /* 항상 손대지 않은 원본(src)에서 출발: 자르기·뒤집기는 무손실로 원본에 적용하고, 늘이기는 누적 배율 K로 딱 한 번만 */
     const k0=s.k||1,K=k0*f;let base=rev?reverseBuf(s.src):s.src;if(crop&&(mk>0||!full))base=sliceBuf(base,mk/k0,full?null:end/k0);
-    let buf,o;if(mode==='ts'){buf=Math.abs(K-1)>1e-6?stretch(base,K):base;o={src:base,k:Math.abs(K-1)>1e-6?K:1}}else{buf=Math.abs(K-1)>1e-6?resample(base,K):base;o={}}
+    let buf,o;if(mode==='ts'){buf=Math.abs(K-1)>1e-6?stretch(base,K):base;o={src:base,k:Math.abs(K-1)>1e-6?K:1,pitch:s.pitch||0}}else{buf=Math.abs(K-1)>1e-6?resample(base,K):base;o={}}
     const ns=addSample(`${s.name}${rev?' · 역재생':''} · ${Math.round(b*10)/10}BPM`,buf,b,o);ns.first=crop?0:mk*f;renderLib();
     if(place){const bar=4*beat(),at=Math.floor(S.ph/bar+1e-6)*bar;addClip(ns.id,S.cur,at,true);toast(`"${ns.name}" → ${S.tracks[S.cur].name} ${Math.round(at/bar)+1}마디 첫박에 놓았어요`)}
     else toast(`"${ns.name}" 만들었어요`)})};
@@ -576,6 +595,23 @@ $('#aplay').onclick=async()=>{if(ap.length)return aStop();try{await ctx.resume()
   const n=ctx.createBufferSource();n.buffer=src;n.connect(master);n.start(t,st,dur);n.onended=aStop;ap.push(n);for(let k=0;k*bt<dur-.001;k++)ap.push(tick(t+k*bt,k%4===0));$('#aplay').textContent='정지'};
 $('#aclose').onclick=()=>$('#dana').close();$('#dana').addEventListener('close',aStop);
 $('#aok').onclick=()=>{A.s.bpm=Math.round(A.sel/A.k*10)/10;renderLib();$('#dana').close();toast(`"${A.s.name}" 원본 ${fmtB(A.sel)} BPM으로 저장했어요`)};
+
+
+/* ---------- 피치 창 ---------- */
+let PS=null,pp=[];
+const pVal=()=>+$('#psemi').value+(+$('#pcent').value)/100;
+function pShow(){const v=pVal(),semi=+$('#psemi').value,c=+$('#pcent').value;$('#pval').textContent=(v>0?'+':'')+(Math.round(v*100)/100);$('#pcv').textContent=`${c>0?'+':''}${c}센트`;
+  $('#pinfo').textContent=v===0?'원래 음높이':`${v>0?'높게':'낮게'} · 주파수 ×${Math.pow(2,v/12).toFixed(3)}`}
+function openPitch(s){PS=s;const v=s.pitch||0,semi=Math.round(v);$('#psemi').value=semi;$('#pcent').value=Math.round((v-semi)*100);$('#pname').textContent=s.name;pShow();$('#dpit').showModal()}
+$('#psemi').oninput=()=>{pStop();pShow()};$('#pcent').oninput=()=>{pStop();pShow()};
+$('#dpit').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const r=$('#psemi');r.value=Math.max(-24,Math.min(24,+r.value+ +b.dataset.d));pStop();pShow()});
+$('#p0').onclick=()=>{$('#psemi').value=0;$('#pcent').value=0;pStop();pShow()};
+function pStop(){for(const n of pp){try{n.onended=null;n.stop()}catch(e){}}pp=[];$('#pplay').textContent='미리 들어보기'}
+$('#pplay').onclick=async()=>{if(pp.length)return pStop();try{await ctx.resume()}catch(e){}const k=PS.k||1,cut=Math.min(PS.src.duration,8/k),t={src:cut<PS.src.duration-.01?sliceBuf(PS.src,0,cut):PS.src,k,pitch:pVal()};
+  const b=await busy('미리 듣기 만드는 중…',()=>render(t));if(!b)return;const n=ctx.createBufferSource();n.buffer=b;n.connect(master);n.start();n.onended=pStop;pp.push(n);$('#pplay').textContent='정지'};
+$('#pcancel').onclick=()=>$('#dpit').close();$('#dpit').addEventListener('close',pStop);
+$('#pok').onclick=()=>{const v=pVal(),s=PS;$('#dpit').close();if(Math.abs(v-(s.pitch||0))<1e-6)return;
+  busy('음높이 바꾸는 중…',()=>{s.pitch=v;s.buf=render(s);s.peaks=peaks(s.buf);renderLib();restart();toast(v?`"${s.name}" 피치 ${v>0?'+':''}${Math.round(v*100)/100}반음 적용`:`"${s.name}" 원래 음높이로 돌렸어요`)})};
 
 /* ---------- 탭 소리 녹음 ---------- */
 const WK="registerProcessor('rec',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})";
@@ -674,7 +710,7 @@ const savedIds=new Set();let lastSaved='',booted=false;
 const setSaved=m=>{$('#saved').textContent=m};
 async function saveAudio(s){try{const b=s.src||s.buf,ch=[];for(let i=0;i<b.numberOfChannels;i++)ch.push(b.getChannelData(i));await idb('audio','readwrite',st=>st.put({sr:b.sampleRate,ch},s.id));savedIds.add(s.id)}catch(e){setSaved('저장 공간이 부족해 일부 소리를 저장하지 못했어요')}}
 const proj=()=>JSON.stringify({v:1,bpm:S.bpm,snap:S.snap,metro:S.metro,pps:S.pps,sx:S.sx,ph:S.playing?cur():S.ph,cur:S.cur,tracks:S.tracks,clips:S.clips,nid,recN,mixN,
-  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1}))});
+  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0}))});
 async function save(){if(!booted)return;const j=proj();if(j===lastSaved)return;
   try{await idb('kv','readwrite',st=>st.put(j,'project'));for(const id of[...savedIds])if(!samples.has(id)){await idb('audio','readwrite',st=>st.delete(id));savedIds.delete(id)}
     lastSaved=j;const d=new Date();setSaved(`자동 저장됨 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){setSaved('자동 저장 실패: 브라우저 저장 공간을 확인해 주세요')}}
@@ -682,7 +718,7 @@ setInterval(save,1500);addEventListener('pagehide',save);document.addEventListen
 $('#reset').onclick=async()=>{if(!confirm('지금 작업과 샘플을 모두 지우고 새로 시작할까요? 되돌릴 수 없어요.'))return;booted=false;stop();try{await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear())}catch(e){}location.reload()};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
-    const k=m.k||1,bb=Math.abs(k-1)>1e-6?stretch(b,k):b;samples.set(m.id,{id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k,buf:bb,peaks:peaks(bb)});savedIds.add(m.id)}
+    const so={id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.buf=(Math.abs(so.k-1)>1e-6||so.pitch)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
   Object.assign(S,{bpm:P.bpm,snap:P.snap,metro:P.metro,pps:P.pps,sx:P.sx,ph:P.ph,cur:Math.max(0,Math.min(P.cur,P.tracks.length-1)),tracks:P.tracks,clips:P.clips.filter(c=>samples.has(c.sid))});
   nid=Math.max(P.nid,nid);recN=P.recN||0;mixN=P.mixN||0;
   $('#bpm').value=S.bpm;$('#snap').classList.toggle('on',S.snap);$('#snap').setAttribute('aria-pressed',S.snap);$('#metro').classList.toggle('on',S.metro);$('#metro').setAttribute('aria-pressed',S.metro);
