@@ -145,7 +145,8 @@ dialog.wide{width:min(900px,96vw)}
   <p class="sub"><b style="color:var(--acc)">빨간 막대</b>가 시작(첫박), <b>검은 막대</b>가 끝이에요. 막대 근처를 눌러 끌면 옮겨져요. 시작은 가까운 타격에, 끝은 박자 격자에 붙어요(Alt 누르면 자유롭게). 회색 격자가 타격과 겹치면 원본 BPM이 맞은 거예요.</p>
   <div class="fv"><canvas id="fcv"></canvas></div>
   <div class="row"><button id="fprev">‹ 시작 이전 타격</button><button id="fnext">시작 다음 타격 ›</button><button id="fbar">끝을 마디에 맞추기</button><button id="fall">전체 보기</button><button id="fplay">구간 들어보기</button><button id="frev" aria-pressed="false" title="샘플을 거꾸로 뒤집어요">역재생</button><span id="fpos" class="meta"></span></div>
-  <div class="row"><label class="f">원본 BPM <input id="fsrc" type="number" min="20" max="400" step="0.1"></label><button id="fhalf" title="절반으로">÷2</button><button id="fdbl" title="두 배로">×2</button><button id="fdet">다시 추정</button><span>→</span><label class="f">목표 BPM <input id="fdst" type="number" min="20" max="400" step="0.1"></label></div>
+  <div class="row"><label class="f">구간 = <input id="fbeats" type="number" min="1" max="256" step="1" value="8" style="width:64px">박</label><button id="ffit" class="pri">BPM 자동 계산</button></div>
+  <div class="row"><label class="f">원본 BPM <input id="fsrc" type="number" min="20" max="400" step="any"></label><button id="fhalf" title="절반으로">÷2</button><button id="fdbl" title="두 배로">×2</button><button id="fdet">다시 추정</button><span>→</span><label class="f">목표 BPM <input id="fdst" type="number" min="20" max="400" step="0.1"></label></div>
   <div class="cols">
     <div>
       <label class="opt"><input type="radio" name="fm" value="ts" checked><span>음정 유지 (타임 스트레치)<small>속도만 바뀌고 키는 그대로예요.</small></span></label>
@@ -458,6 +459,8 @@ fc.addEventListener('pointerup',()=>{if(F)F.grab=null});
 fc.addEventListener('wheel',e=>{if(!F)return;e.preventDefault();if(e.ctrlKey||e.metaKey){const t=fT(e),r=(t-F.v0)/F.span;F.span=Math.max(.15,Math.min(fDur(),F.span*Math.exp(e.deltaY*.002)));F.v0=clampV(t-r*F.span)}else F.v0=clampV(F.v0+(e.deltaX||e.deltaY)*F.span/fc.clientWidth);drawF()},{passive:false});
 function fJump(dir){const L=F.on.filter(o=>(dir>0?o.t>F.mk+.001:o.t<F.mk-.001)&&o.t<F.end-.01);const o=dir>0?L[0]:L[L.length-1];if(!o)return;F.mk=o.t;if(o.t<F.v0||o.t>F.v0+F.span)F.v0=clampV(o.t-F.span*.15);fStop();drawF();fitInfo()}
 $('#fbar').onclick=()=>{const src=+$('#fsrc').value;if(!(src>0))return toast('원본 BPM을 먼저 넣어 주세요');const bar=240/src,n=Math.floor((fDur()-F.mk)/bar+1e-6);if(n<1)return toast('시작 뒤로 한 마디가 안 돼요');F.end=F.mk+n*bar;F.v0=clampV(F.end-F.span*.85);fStop();drawF();fitInfo();toast(`끝을 ${n}마디 뒤에 맞췄어요`)};
+$('#ffit').onclick=()=>{const n=Math.round(+$('#fbeats').value),len=F.end-F.mk;if(!(n>0))return toast('박 수를 넣어 주세요');if(len<=.05)return toast('구간이 너무 짧아요');
+  const a=n*60/len;$('#fsrc').value=+a.toFixed(4);$('#fcrop').checked=true;drawF();fitInfo();toast(`이 구간이 정확히 ${n}박이 되는 원본 BPM은 ${a.toFixed(2)}이에요`)};
 $('#fall').onclick=()=>{F.span=fDur();F.v0=0;drawF()};
 $('#frev').onclick=e=>{if(!F)return;fStop();F.rev=!F.rev;const b=F.rev?reverseBuf(F.s.buf):F.s.buf;F.w=F.rev?{buf:b,peaks:peaks(b)}:F.s;F.on=onsets(b);F.end=b.duration;
   if(F.rev){F.mk=0;$('#fcrop').checked=false}else{F.mk=firstHit(F.on);$('#fcrop').checked=true}F.v0=clampV(F.mk-.2);
