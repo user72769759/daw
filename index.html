@@ -112,6 +112,9 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .pcard .pn{border:0;background:none;font-weight:600;padding:0;font-size:14px}
 .cb .mk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .lh .seg{margin:0}
+.kcard{width:min(600px,92vw);cursor:default}.kh{display:flex;gap:10px;align-items:baseline}.kh b{font-size:15px}
+.kg{display:grid;gap:6px;max-height:190px;overflow:auto;padding-right:4px}.kgrp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.kgrp .meta{min-width:52px}
+.kp{height:28px;font-size:12px;padding:0 8px;max-width:170px;overflow:hidden;text-overflow:ellipsis}.kp.hit{background:var(--acc);border-color:var(--acc);color:#fff}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
 .xo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;cursor:pointer;background:var(--btn)}
 .xo:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -148,10 +151,12 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 <div class="hsr"><button id="addtr">+ 트랙</button><button id="addpat" title="선택한 트랙, 재생 헤드가 있는 마디에 새 패턴을 만들어요">+ 패턴</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
 
 <section class="lib">
-  <div class="lh"><div class="seg" role="group" aria-label="선반"><button id="tabS" aria-pressed="true">샘플 <span id="nS" class="meta"></span></button><button id="tabP" aria-pressed="false">패턴 <span id="nP" class="meta"></span></button></div>
-    <p id="libhint"></p><button id="bounce">믹스를 샘플로</button><button id="newpat2" class="pri" hidden>+ 빈 패턴</button></div>
+  <div class="lh"><div class="seg" role="group" aria-label="선반"><button id="tabS" aria-pressed="true">샘플 <span id="nS" class="meta"></span></button><button id="tabP" aria-pressed="false">패턴 <span id="nP" class="meta"></span></button><button id="tabK" aria-pressed="false">키트 <span id="nK" class="meta"></span></button></div>
+    <p id="libhint"></p><button id="bounce">믹스를 샘플로</button><button id="newpat2" class="pri" hidden>+ 빈 패턴</button><button id="kitload" class="pri" hidden>키트 폴더 불러오기</button><button id="kitload2" hidden>파일 여러 개 고르기</button></div>
+  <input id="kitdir" type="file" webkitdirectory directory multiple hidden><input id="kitfiles" type="file" accept="audio/*" multiple hidden>
   <div class="cards" id="cards"></div>
   <div class="cards" id="pcards" hidden></div>
+  <div class="cards" id="kcards" hidden></div>
 </section>
 
 <dialog id="dcap">
@@ -241,7 +246,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
           <div class="seg"><button id="prPitch" aria-pressed="true" title="건반 높이에 따라 음높이가 바뀌어요">음높이 따라</button><button id="prShot" aria-pressed="false" title="어느 건반이든 원래 소리 그대로, 끝까지 울려요 (드럼용)">원샷</button></div></div></div></div>
     <div class="row tight"><label class="f">길이 <select id="prbars"><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option><option value="8">8마디</option><option value="16">16마디</option></select></label>
       <label class="f">격자 <select id="prsnap"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option><option value="0">자유</option></select></label></div>
-    <div class="row tight"><button id="prplay">패턴 듣기</button><button id="prput" class="pri" title="선택한 트랙에서 이 패턴 뒤에 하나 더 놓아요">트랙에 이어 붙이기</button><button id="prclear">모두 지우기</button></div>
+    <div class="row tight"><button id="prplay">패턴 듣기</button><button id="prput" class="pri" title="선택한 트랙에서 이 패턴 뒤에 하나 더 놓아요">트랙에 이어 붙이기</button><button id="prbeat" hidden title="킥·스네어·하이햇으로 기본 비트를 채워요">기본 비트 넣기</button><button id="prclear">모두 지우기</button></div>
   </div>
   <div class="prw"><canvas id="prcv"></canvas></div>
   <p class="sub">빈 칸을 클릭하면 음표가 생겨요. 끌면 옮겨지고, 오른쪽 끝을 끌면 길이가, 맨 아래 막대를 끌면 세기가 바뀌어요. 더블클릭하면 지워지고, ⌘(Ctrl)를 누른 채 끌면 여러 개를 고를 수 있어요.</p>
@@ -255,7 +260,7 @@ const $=s=>document.querySelector(s);
 const ctx=new (window.AudioContext||window.webkitAudioContext)();
 const master=ctx.createGain();master.connect(ctx.destination);
 let nid=1;const uid=()=>nid++;
-const S={bpm:120,snap:true,metro:false,pps:60,sx:0,ph:0,playing:false,tracks:[],clips:[],pats:{},sel:new Set(),cur:0};
+const S={bpm:120,snap:true,metro:false,pps:60,sx:0,ph:0,playing:false,tracks:[],clips:[],pats:{},kits:{},sel:new Set(),cur:0};
 const samples=new Map();
 const cv=$('#cv'),g=cv.getContext('2d'),wrap=$('#cvw'),heads=$('#heads');
 const beat=()=>60/S.bpm,snapT=t=>S.snap?Math.round(t/beat())*beat():t;
@@ -515,7 +520,8 @@ $('#hs').oninput=e=>{S.sx=+e.target.value;draw()};
 $('#addtr').onclick=()=>{push();addTrack();renderHeads();resize();$('#arr').scrollTop=1e6};
 $('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
 document.addEventListener('dragover',e=>e.preventDefault());
-document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)importFiles([...e.dataTransfer.files])});
+document.addEventListener('drop',async e=>{e.preventDefault();const it=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),dirs=it.filter(x=>x.isDirectory);
+  if(dirs.length){for(const d of dirs){try{importKit(await readEntry(d),d.name)}catch(er){toast('폴더를 읽지 못했어요')}}return}if(e.dataTransfer.files.length)importFiles([...e.dataTransfer.files])});
 async function importFiles(fs){for(const f of fs){try{const b=await ctx.decodeAudioData(await f.arrayBuffer());const s=addSample(f.name.replace(/\.[^.]+$/,''),b);toast(`"${s.name}" 불러옴${s.bpm?` · 약 ${s.bpm} BPM`:''}`)}catch(e){toast(`${f.name}: 소리를 읽을 수 없는 파일이에요`)}}}
 async function renderMix(){const end=songEnd();if(!end)throw new Error('타임라인에 클립이 없어요');const sr=ctx.sampleRate,oc=new OfflineAudioContext(2,Math.ceil(end*sr)+1,sr),m=new Map();
   for(const t of S.tracks){const n=oc.createGain();n.gain.value=audible(t)?t.vol:0;n.connect(oc.destination);m.set(t.id,n)}
@@ -538,8 +544,8 @@ $('#xok').onclick=()=>{const f=document.querySelector('[name=xf]:checked').value
 let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{const b=await renderMix();mixN++;addSample(`믹스 ${mixN}`,b,S.bpm);toast(`"믹스 ${mixN}" 샘플로 저장했어요`)});
 
 /* ---------- 샘플 선반 ---------- */
-function renderLib(){$('#nS').textContent=samples.size||'';const L=$('#cards');if(!samples.size){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=[...samples.values()].map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="mkpat" class="mk" title="이 소리로 피아노롤 패턴을 만들어 트랙에 올려요">♪ 패턴 만들기</button><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="chop">초퍼</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
+function renderLib(){const LS=[...samples.values()].filter(s=>!s.kit);$('#nS').textContent=LS.length||'';const L=$('#cards');if(!LS.length){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
+  L.innerHTML=LS.map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}</div><div class="cb"><button data-a="mkpat" class="mk" title="이 소리로 피아노롤 패턴을 만들어 트랙에 올려요">♪ 패턴 만들기</button><button data-a="add">트랙에 추가</button><button data-a="fit">첫박·BPM 정리</button><button data-a="ana">BPM 분석</button><button data-a="pitch">피치</button><button data-a="chop">초퍼</button><button data-a="rev">역재생</button><button data-a="wav">WAV</button><button data-a="mp3">MP3</button><button data-a="del" class="x" aria-label="샘플 삭제" title="삭제">×</button></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
 /* 카드 클릭 → 미리 듣기 (다시 클릭하면 정지) */
 let lp=null;
@@ -723,13 +729,14 @@ const patSec=P=>P.bars*4*beat();
 function patNotes(c,cb){const P=S.pats[c.pid];if(!P)return;const b=beat(),a=c.offset,z=c.offset+c.len;for(const no of P.notes){const ns=no.s*b;if(ns<a-1e-6||ns>=z)continue;cb(c.start+ns-a,Math.min(no.l*b,z-ns),no,P)}}
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nName=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const instSample=P=>{const i=P&&P.inst;return typeof i==='string'&&i.startsWith('s:')?samples.get(+i.slice(2))||null:null};
-const instName=P=>{const s=instSample(P);if(s)return s.name;return{piano:'피아노',bass:'베이스',lead:'리드',pad:'패드'}[P.inst]||'피아노'};
+const instName=P=>{const k=instKit(P);if(k)return k.name+' 키트';const s=instSample(P);if(s)return s.name;return{piano:'피아노',bass:'베이스',lead:'리드',pad:'패드'}[P.inst]||'피아노'};
 /* 악기 소리: 기본 신스 4종 + 샘플(기준음에서 원래 음높이, 원샷이면 늘 원래 소리 그대로 끝까지) */
 function voice(c,dest,t,dur,midi,vel,P){const inst=typeof P==='string'?P:(P&&P.inst)||'piano',root=P&&P.root!=null?P.root:60,shot=!!(P&&P.shot);
   const f=440*Math.pow(2,(midi-69)/12),out=[],g=c.createGain(),A=vel*.32;g.connect(dest);t=Math.max(t,0);dur=Math.max(.03,dur);
   const osc=(type,fr,det=0,amp=1,to=g)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o.detune.value=det;if(amp!==1){const a=c.createGain();a.gain.value=amp;o.connect(a);a.connect(to)}else o.connect(to);o.start(t);out.push(o);return o};
   const lp=(fr,q=.7)=>{const b=c.createBiquadFilter();b.type='lowpass';b.frequency.value=fr;b.Q.value=q;b.connect(g);return b};
   g.gain.setValueAtTime(0,t);let rel=.08;
+  if(typeof inst==='string'&&inst.startsWith('k:')){const sm=padSample(S.kits[inst.slice(2)],midi);if(!sm)return out;const n=c.createBufferSource();n.buffer=sm.buf;n.connect(g);n.start(t);out.push(n);g.gain.linearRampToValueAtTime(vel,t+.002);n.stop(t+sm.buf.duration+.02);return out}
   const smp=typeof inst==='string'&&inst.startsWith('s:')?samples.get(+inst.slice(2)):null;
   if(smp){const n=c.createBufferSource(),rate=shot?1:Math.pow(2,(midi-root)/12);n.buffer=smp.buf;n.playbackRate.value=rate;n.connect(g);n.start(t);out.push(n);g.gain.linearRampToValueAtTime(vel,t+.002);
     if(shot){n.stop(t+smp.buf.duration+.02);return out}
@@ -768,9 +775,9 @@ $('#addpat').onclick=()=>newPattern(S.cur,S.ph);
 cv.addEventListener('dblclick',e=>{const[mx,my]=pos(e);if(my<RUL)return;const h=hit(mx,my);if(h.c){if(h.c.pid!=null)openPR(h.c.pid);return}if(h.ti>=0&&h.ti<S.tracks.length)newPattern(h.ti,S.sx+mx/S.pps)});
 
 /* ---------- 선반: 샘플 / 패턴 탭 ---------- */
-let shelf='s';const HINT={s:'카드를 클릭하면 미리 듣기, 끌어다 놓으면 트랙에 올라가요. ♪ 패턴 만들기를 누르면 그 소리로 피아노롤에 바로 찍을 수 있어요.',p:'패턴을 끌어다 트랙에 놓거나 ‘트랙에 추가’를 눌러요. 같은 패턴을 여러 번 놓으면 하나만 고쳐도 모두 바뀌어요. 따로 고치고 싶으면 ‘복제’하세요.'};
-function setShelf(k){shelf=k;$('#tabS').setAttribute('aria-pressed',k==='s');$('#tabP').setAttribute('aria-pressed',k==='p');$('#cards').hidden=k!=='s';$('#pcards').hidden=k!=='p';$('#bounce').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#libhint').textContent=HINT[k];if(k==='p')renderPats()}
-$('#tabS').onclick=()=>setShelf('s');$('#tabP').onclick=()=>setShelf('p');$('#newpat2').onclick=()=>newPattern(S.cur,S.ph);
+let shelf='s';const HINT={k:'키트 소리는 클릭하면 들리고, 끌어다 놓으면 트랙에 올라가요. ♪ 드럼 패턴 만들기를 누르면 한 줄에 소리 하나씩 놓인 드럼 칸이 열려요.',s:'카드를 클릭하면 미리 듣기, 끌어다 놓으면 트랙에 올라가요. ♪ 패턴 만들기를 누르면 그 소리로 피아노롤에 바로 찍을 수 있어요.',p:'패턴을 끌어다 트랙에 놓거나 ‘트랙에 추가’를 눌러요. 같은 패턴을 여러 번 놓으면 하나만 고쳐도 모두 바뀌어요. 따로 고치고 싶으면 ‘복제’하세요.'};
+function setShelf(k){shelf=k;$('#tabS').setAttribute('aria-pressed',k==='s');$('#tabP').setAttribute('aria-pressed',k==='p');$('#cards').hidden=k!=='s';$('#pcards').hidden=k!=='p';$('#bounce').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#tabK').setAttribute('aria-pressed',k==='k');$('#kcards').hidden=k!=='k';$('#kitload').hidden=k!=='k';$('#kitload2').hidden=k!=='k';$('#libhint').textContent=HINT[k];if(k==='p')renderPats();if(k==='k')renderKits()}
+$('#tabS').onclick=()=>setShelf('s');$('#tabK').onclick=()=>setShelf('k');$('#tabP').onclick=()=>setShelf('p');$('#newpat2').onclick=()=>newPattern(S.cur,S.ph);
 let pdT=null;const patsDirty=()=>{clearTimeout(pdT);pdT=setTimeout(renderPats,120)};
 function renderPats(){const ps=Object.values(S.pats);$('#nP').textContent=ps.length||'';const L=$('#pcards');if(L.hidden)return;
   if(!ps.length){L.innerHTML='<p class="empty">아직 패턴이 없어요. 샘플 탭에서 카드의 <b>♪ 패턴 만들기</b>를 누르면 그 소리로 바로 시작할 수 있어요.</p>';return}
@@ -789,17 +796,18 @@ $('#pcards').addEventListener('change',e=>{if(!e.target.classList.contains('pn')
 $('#pcards').addEventListener('dragstart',e=>{const c=e.target.closest('.pcard');if(c){e.dataTransfer.setData('text/x-pattern',c.dataset.pid);e.dataTransfer.effectAllowed='copy'}});
 
 /* ---------- 피아노롤 편집기 ---------- */
-const KW=64,RH=14,VL=58,LOP=24,HIP=96;let PR=null,prV=[],prLoop=null;
+let KW=64,RH=14,LOP=24,HIP=96;const VL=58;
+function prMode(P){const K=instKit(P);if(K){KW=170;RH=22;LOP=0;HIP=Math.max(0,K.pads.length-1)}else{KW=64;RH=14;LOP=24;HIP=96}$('#prbeat').hidden=!K;if(PR){PR.top=K?HIP:(PR.top<LOP+12?84:Math.min(HIP,PR.top));PR.zoom=0}}let PR=null,prV=[],prLoop=null;
 const prc=$('#prcv'),pg2=prc.getContext('2d'),prP=()=>PR&&S.pats[PR.pid];
 const GH=()=>prc.clientHeight-VL;
-function prInstUI(){const P=prP();if(!P)return;const sm=instSample(P);$('#prinst').value=sm?'s:'+sm.id:(['piano','bass','lead','pad'].includes(P.inst)?P.inst:'piano');$('#prsamp').hidden=!sm;
+function prInstUI(){const P=prP();if(!P)return;const sm=instSample(P),KK=instKit(P);$('#prinst').value=KK?'k:'+KK.id:sm?'s:'+sm.id:(['piano','bass','lead','pad'].includes(P.inst)?P.inst:'piano');$('#prsamp').hidden=!sm;
   if(sm){$('#prroot').value=P.root??60;$('#prPitch').setAttribute('aria-pressed',!P.shot);$('#prShot').setAttribute('aria-pressed',!!P.shot);$('#prroot').disabled=!!P.shot}
   const c=$('#prinstwave'),g3=c.getContext('2d');g3.clearRect(0,0,c.width,c.height);g3.fillStyle=css('--ink');
-  if(sm){g3.globalAlpha=.8;wave(g3,sm,0,c.width/sm.buf.duration,0,c.width,0,4,c.height-8);g3.globalAlpha=1}else{g3.font='600 26px "IBM Plex Sans KR",sans-serif';g3.textAlign='center';g3.textBaseline='middle';g3.fillText('♪ '+instName(P),c.width/2,c.height/2)}}
-function openPR(pid){if($('#dchop').open)$('#dchop').close();const P=S.pats[pid];if(!P)return;
-  let top=84;if(P.notes.length){const mx=Math.max(...P.notes.map(n=>n.p)),mn=Math.min(...P.notes.map(n=>n.p));top=Math.min(HIP,Math.max(mx+4,mn+18))}else if(instSample(P)&&!P.shot)top=Math.min(HIP,(P.root??60)+12);
+  if(sm){g3.globalAlpha=.8;wave(g3,sm,0,c.width/sm.buf.duration,0,c.width,0,4,c.height-8);g3.globalAlpha=1}else{g3.font='600 26px "IBM Plex Sans KR",sans-serif';g3.textAlign='center';g3.textBaseline='middle';g3.fillText(KK?`드럼 ${KK.pads.length}줄`:'♪ '+instName(P),c.width/2,c.height/2)}}
+function openPR(pid){if($('#dchop').open)$('#dchop').close();const P=S.pats[pid];if(!P)return;PR=null;prMode(P);
+  let top=84;if(P.notes.length){const mx=Math.max(...P.notes.map(n=>n.p)),mn=Math.min(...P.notes.map(n=>n.p));top=Math.min(HIP,Math.max(mx+4,mn+18))}else if(instSample(P)&&!P.shot)top=Math.min(HIP,(P.root??60)+12);if(instKit(P))top=HIP;
   PR={pid,top,sx:0,pxb:0,len:P.shot?.25:1,sel:new Set(),drag:null,box:null,clip:null};$('#prname').value=P.name;$('#prbars').value=P.bars;if(!$('#prsnap').dataset.set){$('#prsnap').value='0.25';$('#prsnap').dataset.set=1}
-  $('#prinst').innerHTML='<optgroup label="내 샘플">'+[...samples.values()].map(s=>`<option value="s:${s.id}">${esc(s.name)}</option>`).join('')+'</optgroup><optgroup label="기본 신스">'+[['piano','피아노'],['bass','베이스'],['lead','리드'],['pad','패드']].map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+'</optgroup>';
+  $('#prinst').innerHTML=(Object.keys(S.kits).length?'<optgroup label="드럼 키트">'+Object.values(S.kits).map(K=>`<option value="k:${K.id}">${esc(K.name)} (드럼 칸)</option>`).join('')+'</optgroup>':'')+'<optgroup label="내 샘플">'+[...samples.values()].filter(s=>!s.kit).map(s=>`<option value="s:${s.id}">${esc(s.name)}</option>`).join('')+'</optgroup><optgroup label="기본 신스">'+[['piano','피아노'],['bass','베이스'],['lead','리드'],['pad','패드']].map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+'</optgroup>';
   $('#prroot').innerHTML=[...Array(73).keys()].map(i=>`<option value="${i+24}">${nName(i+24)}</option>`).reverse().join('');
   prInstUI();const d=$('#dpr');if(!d.open)d.show();requestAnimationFrame(()=>{drawPR();prTick()})}
 const prSnap=()=>+$('#prsnap').value||0;
@@ -807,19 +815,23 @@ const prQ=(b,fl)=>{const q=prSnap();if(!q)return Math.max(0,b);return Math.max(0
 function prGeom(){const W=prc.clientWidth,H=prc.clientHeight,P=prP(),beats=P.bars*4;if(!PR.zoom)PR.pxb=Math.max(8,(W-KW)/beats);return{W,H,beats}}
 function trackColorOf(P){return(S.tracks.find(t=>S.clips.some(c=>c.pid===P.id&&c.tid===t.id))||{}).color||'#4f8cff'}
 function drawPR(){const P=prP();if(!P||!prc.clientWidth)return;const{W,H,beats}=prGeom(),d=devicePixelRatio||1;if(prc.width!==Math.round(W*d)||prc.height!==Math.round(H*d)){prc.width=Math.round(W*d);prc.height=Math.round(H*d)}
-  const g3=pg2;g3.setTransform(d,0,0,d,0,0);const gh=H-VL,X=b=>KW+(b-PR.sx)*PR.pxb,rows=Math.ceil(gh/RH)+1,lane=css('--lane'),lane2=css('--lane2'),ln=css('--line'),ink=css('--ink'),mu=css('--mute'),acc=css('--acc'),tc=trackColorOf(P),sm=instSample(P);
+  const g3=pg2;g3.setTransform(d,0,0,d,0,0);const KM=instKit(P),gh=H-VL,X=b=>KW+(b-PR.sx)*PR.pxb,rows=Math.ceil(gh/RH)+1,lane=css('--lane'),lane2=css('--lane2'),ln=css('--line'),ink=css('--ink'),mu=css('--mute'),acc=css('--acc'),tc=trackColorOf(P),sm=instSample(P);
   g3.fillStyle=lane;g3.fillRect(0,0,W,H);g3.save();g3.beginPath();g3.rect(0,0,W,gh);g3.clip();
-  for(let r=0;r<rows;r++){const p=PR.top-r;if(p<LOP)break;const y=r*RH,blk=[1,3,6,8,10].includes(p%12);g3.fillStyle=blk?lane2:lane;g3.fillRect(KW,y,W,RH);if(p%12===0){g3.fillStyle=ln;g3.fillRect(KW,y+RH-1,W,1)}
+  for(let r=0;r<rows;r++){const p=PR.top-r;if(p<LOP)break;const y=r*RH,blk=KM?kitGrp(KM,p)%2===1:[1,3,6,8,10].includes(p%12);g3.fillStyle=blk?lane2:lane;g3.fillRect(KW,y,W,RH);if(KM?kitEdge(KM,p):p%12===0){g3.fillStyle=ln;g3.fillRect(KW,y+RH-1,W,1)}
     if(sm&&!P.shot&&p===(P.root??60)){g3.fillStyle=tc;g3.globalAlpha=.12;g3.fillRect(KW,y,W,RH);g3.globalAlpha=1}}
   const q=prSnap()||.25;for(let b=Math.floor(PR.sx/q)*q;X(b)<W;b+=q){if(b>beats+1e-6)break;const x=Math.round(X(b));if(x<KW)continue;const bar=Math.abs(b%4)<1e-6,bt=Math.abs(b%1)<1e-6;g3.fillStyle=ln;g3.globalAlpha=bar?1:bt?.6:.25;g3.fillRect(x,0,bar?2:1,H)}g3.globalAlpha=1;
   const ex=X(beats);if(ex<W){g3.fillStyle=ink;g3.globalAlpha=.08;g3.fillRect(ex,0,W-ex,H);g3.globalAlpha=1}
   g3.font='11px "IBM Plex Sans KR",sans-serif';g3.textBaseline='middle';
   for(const n of P.notes){const r=PR.top-n.p;if(r<0||r>rows)continue;const x=X(n.s),w=Math.max(3,n.l*PR.pxb-1),y=r*RH+1;if(x+w<KW||x>W)continue;const on=PR.sel.has(n.id);
     g3.fillStyle=tc;g3.globalAlpha=.45+.55*(n.v??.8);g3.fillRect(Math.max(KW,x),y,w-Math.max(0,KW-x),RH-2);g3.globalAlpha=1;if(on){g3.strokeStyle=ink;g3.lineWidth=2;g3.strokeRect(x+1,y+1,w-2,RH-4)}
-    if(w>34){g3.fillStyle='#fff';g3.fillText(nName(n.p),Math.max(KW,x)+4,y+RH/2-1)}}
+    if(w>34){g3.fillStyle='#fff';g3.fillText(KM?catName((padOf(KM,n.p)||{}).cat):nName(n.p),Math.max(KW,x)+4,y+RH/2-1)}}
   if(PR.box){const b=PR.box,bx=Math.min(b.x0,b.x1),by=Math.min(b.y0,b.y1);g3.fillStyle=ink;g3.globalAlpha=.08;g3.fillRect(bx,by,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));g3.globalAlpha=.7;g3.strokeStyle=ink;g3.lineWidth=1;g3.setLineDash([4,3]);g3.strokeRect(bx+.5,by+.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));g3.setLineDash([]);g3.globalAlpha=1}
+  if(KM){g3.textBaseline='middle';for(let r=0;r<rows;r++){const p=PR.top-r;if(p<LOP)break;const y=r*RH,pd=padOf(KM,p),s2=pd&&samples.get(pd.sid);g3.fillStyle=kitGrp(KM,p)%2?lane2:css('--panel');g3.fillRect(0,y,KW,RH);
+    g3.textAlign='left';g3.fillStyle=ink;g3.font='600 11px "IBM Plex Sans KR",sans-serif';g3.fillText(catName(pd&&pd.cat),6,y+RH/2);g3.fillStyle=mu;g3.font='11px "IBM Plex Sans KR",sans-serif';const nm=s2?s2.name:'';g3.fillText(nm.length>15?nm.slice(0,14)+'…':nm,54,y+RH/2);
+    if(kitEdge(KM,p)){g3.fillStyle=ln;g3.fillRect(0,y+RH-1,KW,1)}if(PR.key===p){g3.fillStyle=acc;g3.globalAlpha=.35;g3.fillRect(0,y,KW,RH);g3.globalAlpha=1}}g3.font='11px "IBM Plex Sans KR",sans-serif'}else{
   for(let r=0;r<rows;r++){const p=PR.top-r;if(p<LOP)break;const y=r*RH,blk=[1,3,6,8,10].includes(p%12);g3.fillStyle=blk?'#1d1e22':'#fbfaf7';g3.fillRect(0,y,blk?KW*.62:KW,RH);if(!blk){g3.fillStyle='#cfccc5';g3.fillRect(0,y+RH-1,KW,1)}
     if(p%12===0||(sm&&!P.shot&&p===(P.root??60))){g3.fillStyle=sm&&p===(P.root??60)&&!P.shot?tc:'#555';g3.fillText(nName(p),KW-28,y+RH/2)}if(PR.key===p){g3.fillStyle=acc;g3.globalAlpha=.6;g3.fillRect(0,y,KW,RH);g3.globalAlpha=1}}
+  }
   g3.restore();
   /* 세기 막대 */
   g3.fillStyle=css('--panel');g3.fillRect(0,gh,W,VL);g3.fillStyle=ln;g3.fillRect(0,gh,W,1);g3.fillStyle=mu;g3.textAlign='left';g3.fillText('세기',10,gh+VL/2);
@@ -856,7 +868,7 @@ prc.addEventListener('pointerup',prUp);prc.addEventListener('lostpointercapture'
 prc.addEventListener('dblclick',e=>{const pt=prPt(e),h=pt.x>KW&&prHit(pt);if(!h)return;const P=prP();push();P.notes=P.notes.filter(n=>n!==h.n);PR.sel.delete(h.n.id);prChanged();restart()});
 prc.addEventListener('wheel',e=>{if(!PR)return;e.preventDefault();const P=prP();if(e.ctrlKey||e.metaKey){const pt=prPt(e);PR.zoom=1;PR.pxb=Math.max(6,Math.min(400,PR.pxb*Math.exp(-e.deltaY*.002)));PR.sx=Math.max(0,pt.b-(pt.x-KW)/PR.pxb)}
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))PR.sx=Math.max(0,Math.min(P.bars*4,PR.sx+(e.deltaX||e.deltaY)/PR.pxb));
-  else{const rows=Math.floor(GH()/RH);PR.top=Math.max(LOP+rows-1,Math.min(HIP,PR.top-Math.sign(e.deltaY)*Math.max(1,Math.round(Math.abs(e.deltaY)/RH))))}drawPR()},{passive:false});
+  else{const rows=Math.floor(GH()/RH);PR.top=Math.min(HIP,Math.max(Math.min(HIP,LOP+rows-1),PR.top-Math.sign(e.deltaY)*Math.max(1,Math.round(Math.abs(e.deltaY)/RH))))}drawPR()},{passive:false});
 /* 선택한 음표 붙여넣기: 복사한 묶음 바로 뒤로 이어서 */
 function prPaste(L){const P=prP(),max=P.bars*4;if(!L||!L.length)return;const s0=Math.min(...L.map(n=>n.s)),span=Math.max(...L.map(n=>n.s+n.l))-s0,at=PR.pasteAt??(s0+span);if(at>=max)return toast('패턴 끝이라 더 붙일 자리가 없어요. 길이를 늘려 주세요');
   push();const ids=[];for(const n of L){const s=at+n.s-s0;if(s>=max)continue;const m={...n,id:uid(),s,l:Math.min(n.l,max-s)};P.notes.push(m);ids.push(m.id)}PR.sel=new Set(ids);PR.pasteAt=at+span;prChanged();restart()}
@@ -873,7 +885,7 @@ function prKey(e){if(!$('#dpr').open||!PR||e.target.matches('input,select'))retu
   if(k==='Escape'&&PR.sel.size){PR.sel=new Set();drawPR();return true}
   return false}
 $('#prname').oninput=e=>{const P=prP();if(P){P.name=e.target.value||'패턴';draw();patsDirty()}};
-$('#prinst').onchange=e=>{const P=prP();if(!P)return;push();const v=e.target.value;P.inst=v;const sm=instSample(P);if(sm){const r=guessRoot(sm);P.root=r??60;P.shot=r==null&&sm.buf.duration<1.5}
+$('#prinst').onchange=e=>{const P=prP();if(!P)return;push();const v=e.target.value,wasK=!!instKit(P);P.inst=v;if(!!instKit(P)!==wasK&&P.notes.length)toast('드럼 칸 ↔ 건반을 바꾸면 이미 찍은 음표의 줄이 달라져요 (⌘Z로 되돌리기)');if(instKit(P))P.shot=true;prMode(P);const sm=instSample(P);if(sm){const r=guessRoot(sm);P.root=r??60;P.shot=r==null&&sm.buf.duration<1.5}
   prInstUI();drawPR();restart();patsDirty();prSound(sm&&!P.shot?P.root:60,.5)};
 $('#prroot').onchange=e=>{const P=prP();if(!P)return;push();P.root=+e.target.value;prInstUI();drawPR();restart();prSound(P.root,.5)};
 $('#prPitch').onclick=()=>{const P=prP();if(!P||!P.shot)return;push();P.shot=false;prInstUI();drawPR();restart();patsDirty()};
@@ -892,6 +904,63 @@ function prTick(){if(!$('#dpr').open||!PR)return;const P=prP();let ph=null;if(P)
 $('#prclose').onclick=()=>$('#dpr').close();$('#dpr').addEventListener('close',()=>{prStopLoop();PR=null;renderPats()});
 new ResizeObserver(()=>drawPR()).observe(prc);
 setShelf('s');
+
+/* ---------- 드럼 키트: 폴더째 불러오기 → 자동 분류 → 드럼 패턴(한 줄 = 소리 하나) ---------- */
+const KCAT=[['kick','킥',/kick|kik|kck|(^|[^a-z])bd([^a-z]|$)|bass ?drum/],['808','808',/808|(^|[^a-z])sub([^a-z]|$)/],['rim','림',/rim/],['snare','스네어',/snare|snr|(^|[^a-z])sd([^a-z]|$)/],['clap','클랩',/clap|clp|(^|[^a-z])cp([^a-z]|$)|snap/],
+  ['oh','오픈햇',/open|(^|[^a-z])oh([^a-z]|$)|ohh|(^|[^a-z])oph/],['hat','하이햇',/hat|hh|(^|[^a-z])ch([^a-z]|$)|chh|closed/],['tom','탐',/tom/],['crash','크래시',/crash/],['ride','라이드',/ride/],['cym','심벌',/cym/],
+  ['perc','퍼커션',/perc|conga|bongo|shak|tamb|cow|clave|block|bell|wood|click|stick|guiro/],['fx','효과음',/fx|riser|sweep|impact|vox|vocal|chant|noise|uplift|down ?lift/]];
+const KORD=['kick','808','snare','clap','rim','hat','oh','tom','perc','crash','ride','cym','fx'],catName=k=>(KCAT.find(c=>c[0]===k)||[,'기타'])[1];
+const AUDIO=/\.(wav|wave|mp3|aiff?|flac|ogg|m4a|aac)$/i;
+function classify(name,path,buf){const n=name.toLowerCase().replace(/\.[^.]+$/,''),pth=path.toLowerCase();for(const[k,,re]of KCAT)if(re.test(n))return k;for(const[k,,re]of KCAT)if(re.test(pth))return k;
+  /* 이름으로 모르면 소리로: 낮은 소리 비중이 크면 킥, 높은 소리면 하이햇, 그 외 퍼커션 */
+  const d=buf.getChannelData(0),sr=buf.sampleRate,N=Math.min(d.length,Math.round(sr*.3));let lo=0,hi=0,all=0,l=0,h=0,p=0;const al=1-Math.exp(-2*Math.PI*150/sr),ah=Math.exp(-2*Math.PI*5000/sr);
+  for(let i=0;i<N;i++){const x=d[i];l+=al*(x-l);h=ah*(h+x-p);p=x;lo+=l*l;hi+=h*h;all+=x*x}if(all<1e-9)return'perc';return lo/all>.45?'kick':hi/all>.35?'hat':'perc'}
+function instKit(P){const i=P&&P.inst;return typeof i==='string'&&i.startsWith('k:')?S.kits[i.slice(2)]||null:null}
+const padOf=(K,i)=>K&&K.pads[i],padSample=(K,i)=>{const p=padOf(K,i);return p?samples.get(p.sid):null};
+function padLabel(K,i){const p=padOf(K,i),s=p&&samples.get(p.sid);return p?`${catName(p.cat)} · ${s?s.name:''}`:''}
+const kitGrp=(K,i)=>{const p=padOf(K,i);return p?KORD.indexOf(p.cat):0},kitEdge=(K,i)=>{const a=padOf(K,i),b=padOf(K,i-1);return!!(a&&b&&a.cat!==b.cat)};
+/* 폴더 끌어다 놓기: 하위 폴더까지 모두 읽기 */
+async function readEntry(en,path=''){if(en.isFile)return[await new Promise((res,rej)=>en.file(f=>{f._path=path+f.name;res(f)},rej))];if(!en.isDirectory)return[];const rd=en.createReader(),all=[];
+  for(;;){const part=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!part.length)break;all.push(...part)}const out=[];for(const c of all)out.push(...await readEntry(c,path+en.name+'/'));return out}
+async function importKit(files,kitName){const list=files.filter(f=>AUDIO.test(f.name)).slice(0,256);if(!list.length)return toast('오디오 파일이 없어요 (wav, mp3, aiff, flac…)');
+  const b=$('#busy');b.classList.add('on');const K={id:uid(),name:kitName||'드럼 키트',pads:[]};let loops=0,bad=0;
+  try{for(let i=0;i<list.length;i++){const f=list[i],path=f._path||f.webkitRelativePath||f.name;b.textContent=`키트 불러오는 중… ${i+1}/${list.length}`;if(i%4===0)await new Promise(r=>setTimeout(r,0));
+      let buf;try{buf=await ctx.decodeAudioData(await f.arrayBuffer())}catch(e){bad++;continue}const nm=f.name.replace(/\.[^.]+$/,'');
+      if(/loop/i.test(path)||buf.duration>6){addSample(nm,buf);loops++;continue}
+      const s=addSample(nm,buf,0);s.kit=K.id;K.pads.push({sid:s.id,cat:classify(f.name,path,buf)})}}
+  finally{b.classList.remove('on')}
+  if(!K.pads.length){renderLib();return toast(`키트 소리를 찾지 못했어요${loops?` (루프 ${loops}개는 샘플로 넣었어요)`:''}`)}
+  K.pads.sort((a,b2)=>(KORD.indexOf(a.cat)-KORD.indexOf(b2.cat))||samples.get(a.sid).name.localeCompare(samples.get(b2.sid).name,undefined,{numeric:true}));
+  S.kits[K.id]=K;renderLib();setShelf('k');renderKits();
+  const cnt={};for(const p of K.pads)cnt[p.cat]=(cnt[p.cat]||0)+1;
+  toast(`"${K.name}" 키트 ${K.pads.length}개: ${Object.entries(cnt).slice(0,5).map(([k,n])=>`${catName(k)} ${n}`).join(', ')}${loops?` · 루프 ${loops}개는 샘플 탭에`:''}${bad?` · 못 읽은 파일 ${bad}개`:''}`)}
+$('#kitdir').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const top=(fs[0].webkitRelativePath||'').split('/')[0];importKit(fs,top||'드럼 키트')};
+$('#kitfiles').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importKit(fs,'드럼 키트')};
+$('#kitload').onclick=()=>$('#kitdir').click();$('#kitload2').onclick=()=>$('#kitfiles').click();
+/* 키트 선반 */
+function renderKits(){const ks=Object.values(S.kits);$('#nK').textContent=ks.length||'';const L=$('#kcards');if(L.hidden)return;
+  if(!ks.length){L.innerHTML='<p class="empty">드럼 키트 폴더를 이 창에 끌어다 놓거나 <b>키트 폴더 불러오기</b>를 누르세요. 파일 이름을 보고 킥·스네어·하이햇 등으로 알아서 나눠요.</p>';return}
+  L.innerHTML=ks.map(K=>{const groups=[];for(const[i,p]of K.pads.entries()){const g=groups[groups.length-1];if(!g||g.cat!==p.cat)groups.push({cat:p.cat,items:[]});groups[groups.length-1].items.push(i)}
+    return`<div class="card kcard" data-kid="${K.id}"><div class="kh"><b>${esc(K.name)}</b><span class="meta">소리 ${K.pads.length}개</span></div>
+      <div class="kg">${groups.map(g=>`<div class="kgrp"><span class="meta">${catName(g.cat)}</span>${g.items.map(i=>{const s=samples.get(K.pads[i].sid);return s?`<button class="kp" draggable="true" data-i="${i}" data-sid="${s.id}" title="클릭해서 듣기 · 끌어서 트랙에 놓기">${esc(s.name)}</button>`:''}).join('')}</div>`).join('')}</div>
+      <div class="cb"><button data-a="kpat" class="mk">♪ 드럼 패턴 만들기</button><button data-a="kdel" class="x" title="키트 삭제" aria-label="키트 삭제">×</button></div></div>`}).join('')}
+$('#kcards').addEventListener('click',e=>{const card=e.target.closest('.kcard');if(!card)return;const K=S.kits[+card.dataset.kid];if(!K)return;const kp=e.target.closest('.kp');
+  if(kp){ctx.resume();voice(ctx,master,ctx.currentTime+.01,.5,+kp.dataset.i,.9,{inst:'k:'+K.id});kp.classList.add('hit');setTimeout(()=>kp.classList.remove('hit'),150);return}
+  const a=e.target.closest('button[data-a]')?.dataset.a;if(a==='kpat')makeDrumPattern(K);
+  if(a==='kdel'){if(!confirm(`"${K.name}" 키트와 소리 ${K.pads.length}개를 지울까요? 이 키트로 만든 패턴은 피아노 소리로 바뀌어요.`))return;const ids=new Set(K.pads.map(p=>p.sid));S.clips=S.clips.filter(c=>!ids.has(c.sid));for(const id of ids)samples.delete(id);delete S.kits[K.id];
+    for(const P of Object.values(S.pats))if(P.inst==='k:'+K.id)P.inst='piano';renderLib();renderKits();renderPats();restart();toast(`"${K.name}" 키트를 지웠어요`)}});
+$('#kcards').addEventListener('dragstart',e=>{const kp=e.target.closest('.kp');if(kp){e.dataTransfer.setData('text/x-sample',kp.dataset.sid);e.dataTransfer.effectAllowed='copy'}});
+/* 비어 있는 트랙 고르기(없으면 새로), 이름이 '트랙 n'이면 바꿔 줌 */
+function pickTrack(name){const empty=i=>!!S.tracks[i]&&!S.clips.some(c=>c.tid===S.tracks[i].id);let ti=S.cur;
+  if(!empty(ti)){const e=S.tracks.findIndex((t,i)=>empty(i));if(e>=0)ti=e;else{addTrack(name);ti=S.tracks.length-1}}
+  if(/^트랙 \d+$/.test(S.tracks[ti].name))S.tracks[ti].name=name;renderHeads();resize();$('#arr').scrollTop=Math.max(0,RUL+ti*ROW-60);return ti}
+function makeDrumPattern(K){push();const ti=pickTrack(K.name);newPattern(ti,S.ph,{noPush:true,name:`${K.name} 비트`,inst:'k:'+K.id,shot:true,bars:2});toast('한 줄이 소리 하나예요. 칸을 눌러 찍거나 ‘기본 비트 넣기’로 시작해 보세요')}
+/* 기본 비트: 킥 1·3박(+엇박), 스네어/클랩 2·4박, 하이햇 8분음표 */
+function basicBeat(){const P=prP(),K=instKit(P);if(!K)return;const first=c=>K.pads.findIndex(p=>p.cat===c),kick=first('kick')>=0?first('kick'):first('808'),sn=first('snare')>=0?first('snare'):first('clap'),hat=first('hat')>=0?first('hat'):first('oh');
+  if(kick<0&&sn<0&&hat<0)return toast('킥·스네어·하이햇으로 분류된 소리가 없어요');push();const add=(p,s,v)=>{if(p>=0&&s<P.bars*4&&!P.notes.some(n=>n.p===p&&Math.abs(n.s-s)<1e-6))P.notes.push({id:uid(),p,s,l:.25,v})};
+  for(let bar=0;bar<P.bars;bar++){const o=bar*4;[0,2.5].forEach(b=>add(kick,o+b,1));if(bar%2)add(kick,o+3.5,.7);[1,3].forEach(b=>add(sn,o+b,.95));for(let h=0;h<8;h++)add(hat,o+h*.5,h%2?.55:.8)}
+  prChanged();restart();toast('기본 비트를 넣었어요. 칸을 더하거나 빼서 바꿔 보세요')}
+$('#prbeat').onclick=basicBeat;
 
 /* ---------- 탭 소리 녹음 ---------- */
 const WK="registerProcessor('rec',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})";
@@ -989,8 +1058,8 @@ const idb=async(store,mode,fn)=>{const d=await DB();return new Promise((res,rej)
 const savedIds=new Set();let lastSaved='',booted=false;
 const setSaved=m=>{$('#saved').textContent=m};
 async function saveAudio(s){try{const b=s.src||s.buf,ch=[];for(let i=0;i<b.numberOfChannels;i++)ch.push(b.getChannelData(i));await idb('audio','readwrite',st=>st.put({sr:b.sampleRate,ch},s.id));savedIds.add(s.id)}catch(e){setSaved('저장 공간이 부족해 일부 소리를 저장하지 못했어요')}}
-const proj=()=>JSON.stringify({v:1,bpm:S.bpm,snap:S.snap,metro:S.metro,pps:S.pps,sx:S.sx,ph:S.playing?cur():S.ph,cur:S.cur,tracks:S.tracks,clips:S.clips,pats:S.pats,nid,recN,mixN,
-  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0,chop:s.chop||null}))});
+const proj=()=>JSON.stringify({v:1,bpm:S.bpm,snap:S.snap,metro:S.metro,pps:S.pps,sx:S.sx,ph:S.playing?cur():S.ph,cur:S.cur,tracks:S.tracks,clips:S.clips,pats:S.pats,kits:S.kits,nid,recN,mixN,
+  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0,chop:s.chop||null,kit:s.kit||null}))});
 async function save(){if(!booted)return;const j=proj();if(j===lastSaved)return;
   try{await idb('kv','readwrite',st=>st.put(j,'project'));for(const id of[...savedIds])if(!samples.has(id)){await idb('audio','readwrite',st=>st.delete(id));savedIds.delete(id)}
     lastSaved=j;const d=new Date();setSaved(`자동 저장됨 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){setSaved('자동 저장 실패: 브라우저 저장 공간을 확인해 주세요')}}
@@ -998,12 +1067,12 @@ setInterval(save,1500);addEventListener('pagehide',save);document.addEventListen
 $('#reset').onclick=async()=>{if(!confirm('지금 작업과 샘플을 모두 지우고 새로 시작할까요? 되돌릴 수 없어요.'))return;booted=false;stop();try{await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear())}catch(e){}location.reload()};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
-    const so={chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.buf=(Math.abs(so.k-1)>1e-6||so.pitch)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
-  Object.assign(S,{bpm:P.bpm,snap:P.snap,metro:P.metro,pps:P.pps,sx:P.sx,ph:P.ph,cur:Math.max(0,Math.min(P.cur,P.tracks.length-1)),tracks:P.tracks,pats:P.pats||{},clips:P.clips.filter(c=>c.pid!=null?!!(P.pats||{})[c.pid]:samples.has(c.sid))});
+    const so={kit:m.kit||null,chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.buf=(Math.abs(so.k-1)>1e-6||so.pitch)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
+  Object.assign(S,{bpm:P.bpm,snap:P.snap,metro:P.metro,pps:P.pps,sx:P.sx,ph:P.ph,cur:Math.max(0,Math.min(P.cur,P.tracks.length-1)),tracks:P.tracks,pats:P.pats||{},kits:P.kits||{},clips:P.clips.filter(c=>c.pid!=null?!!(P.pats||{})[c.pid]:samples.has(c.sid))});
   nid=Math.max(P.nid,nid);recN=P.recN||0;mixN=P.mixN||0;
   $('#bpm').value=S.bpm;$('#snap').classList.toggle('on',S.snap);$('#snap').setAttribute('aria-pressed',S.snap);$('#metro').classList.toggle('on',S.metro);$('#metro').setAttribute('aria-pressed',S.metro);
   renderLib();return true}
-async function fresh(){samples.clear();S.tracks=[];S.clips=[];S.pats={};
+async function fresh(){samples.clear();S.tracks=[];S.clips=[];S.pats={};S.kits={};
   ['드럼','베이스','트랙 3','트랙 4'].forEach(n=>addTrack(n));
   const[dB,bB]=demo(),d=addSample('드럼 루프 (예시)',dB,120),bs=addSample('베이스 (예시)',bB,120);
   for(let i=0;i<4;i++)S.clips.push({id:uid(),tid:S.tracks[0].id,sid:d.id,start:i*4,offset:0,len:4});
@@ -1014,7 +1083,7 @@ async function fresh(){samples.clear();S.tracks=[];S.clips=[];S.pats={};
 /* ---------- 시작 ---------- */
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 (async()=>{let ok=false;try{ok=await restore()}catch(e){console.error(e)}
-  if(ok){renderHeads();resize();renderPats();setSaved('지난 작업을 불러왔어요')}else await fresh();
+  if(ok){renderHeads();resize();renderPats();renderKits();$('#nK').textContent=Object.keys(S.kits).length||'';setSaved('지난 작업을 불러왔어요')}else await fresh();
   $('#zoom').value=Math.log(S.pps);renderHeads();resize();clock();booted=true;save();try{navigator.storage?.persist?.()}catch(e){}})();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{draw();renderLib()});
 }
