@@ -146,7 +146,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
   .lib{grid-column:1;grid-row:2/4;border-top:0;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:12px;position:relative}
   .arr{grid-column:2;grid-row:2}.hsr{grid-column:2;grid-row:3}
   .lh{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px}.lh .seg{display:flex}.lh .seg button{flex:1;justify-content:center;padding:0 6px}
-  .lh p{font-size:12px;line-height:1.45}.lh>button{width:100%;justify-content:center}
+  .lh p{font-size:12px;line-height:1.45}.lh>button,.lh>.btn{width:100%;justify-content:center}
   .cards{flex-direction:column;overflow-x:hidden;overflow-y:auto;flex:1;min-height:0;padding:0 4px 8px 0;gap:10px}
   .card,.kcard{width:auto;flex:none}.kg{max-height:none}
   .chop:not(.rack){inset:auto 0 12px var(--sbw,300px)}
@@ -169,13 +169,8 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
     <button id="snap" class="on" aria-pressed="true">격자 맞춤</button>
     <div class="seg mode" role="group" aria-label="재생 모드"><button id="mPat" aria-pressed="true" title="지금 패턴만 반복 재생">PAT</button><button id="mSong" aria-pressed="false" title="플레이리스트 전체 재생">SONG</button></div>
     <select id="tpat" aria-label="지금 패턴" title="지금 편집·재생할 패턴"></select>
-    <button id="wRack" title="채널 랙 열기/닫기">채널 랙</button><button id="wPR" title="피아노롤 열기/닫기">피아노롤</button>
+    <button id="wRack" title="채널 랙 열기/닫기">채널 랙</button><button id="wPR" title="피아노롤 열기/닫기">피아노롤</button><button id="export" class="pri">Export</button>
     <label class="f z">확대 <input id="zoom" type="range" min="1.4" max="6.7" step="0.01"></label>
-  </div>
-  <div class="io">
-    <button id="rec" class="rec"><i></i>탭 소리 녹음</button>
-    <label class="btn">파일 불러오기<input id="file" type="file" accept="audio/*,video/*" multiple hidden></label>
-    <button id="export" class="pri">Export</button>
   </div>
 </header>
 
@@ -185,7 +180,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 
 <section class="lib">
   <div class="lh"><div class="seg" role="group" aria-label="선반"><button id="tabS" aria-pressed="true">샘플 <span id="nS" class="meta"></span></button><button id="tabP" aria-pressed="false">패턴 <span id="nP" class="meta"></span></button><button id="tabK" aria-pressed="false">키트 <span id="nK" class="meta"></span></button></div>
-    <p id="libhint"></p><button id="bounce">믹스를 샘플로</button><button id="newpat2" class="pri" hidden>+ 빈 패턴</button><button id="kitload" class="pri" hidden>키트 폴더 불러오기</button><button id="kitload2" hidden>파일 여러 개 고르기</button></div>
+    <p id="libhint"></p><button id="bounce">믹스를 샘플로</button><button id="rec" class="rec"><i></i>탭 소리 녹음</button><label class="btn" id="filelbl">파일 불러오기<input id="file" type="file" accept="audio/*,video/*" multiple hidden></label><button id="newpat2" class="pri" hidden>+ 빈 패턴</button><button id="kitload" class="pri" hidden>키트 폴더 불러오기</button><button id="kitload2" hidden>파일 여러 개 고르기</button></div>
   <input id="kitdir" type="file" webkitdirectory directory multiple hidden><input id="kitfiles" type="file" accept="audio/*" multiple hidden>
   <div class="cards" id="cards"></div>
   <div class="cards" id="pcards" hidden></div>
@@ -938,7 +933,7 @@ async function makeBasicKit(){const sr=ctx.sampleRate,mk=async(len,fn)=>{const o
 /* ================= 선반: 샘플 / 패턴 / 키트 ================= */
 let shelf='s';const HINT={s:'카드 클릭: 미리 듣기 · 끌어서 플레이리스트에 놓으면 오디오 클립, 채널 랙에 놓으면 채널이 돼요. ♪ 채널로를 누르면 그 소리로 바로 찍을 수 있어요.',p:'패턴 클릭: 한 번 듣기 · 끌어서 플레이리스트에 놓기. 같은 패턴을 여러 번 놓으면 하나만 고쳐도 모두 바뀌어요.',k:'키트 소리는 클릭하면 들리고, ♪ 채널 랙에 모두 추가를 누르면 한 줄씩 채널이 돼요.'};
 function setShelf(k){shelf=k;for(const[t,id]of[['s','#tabS'],['p','#tabP'],['k','#tabK']])$(id).setAttribute('aria-pressed',k===t);$('#cards').hidden=k!=='s';$('#pcards').hidden=k!=='p';$('#kcards').hidden=k!=='k';
-  $('#bounce').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#kitload').hidden=k!=='k';$('#kitload2').hidden=k!=='k';$('#libhint').textContent=HINT[k];if(k==='p')renderPats();if(k==='k')renderKits()}
+  $('#bounce').hidden=k!=='s';$('#rec').hidden=k!=='s';$('#filelbl').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#kitload').hidden=k!=='k';$('#kitload2').hidden=k!=='k';$('#libhint').textContent=HINT[k];if(k==='p')renderPats();if(k==='k')renderKits()}
 $('#tabS').onclick=()=>setShelf('s');$('#tabP').onclick=()=>setShelf('p');$('#tabK').onclick=()=>setShelf('k');$('#newpat2').onclick=newPatternUI;
 /* 샘플 카드 ♪ 버튼: 채널 랙에 채널로 → 음 있는 소리면 피아노롤까지 */
 function makePatFromSample(s){push();const c=chanForSample(s,true);if(!curPat())newPat();renderPatSel();renderPats();openRack();if(!c.shot)openPR(S.curPat,c.id);chHit(c);
