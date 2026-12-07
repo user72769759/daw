@@ -98,6 +98,7 @@ dialog.wide{width:min(900px,96vw)}
 .ch-h{display:flex;justify-content:space-between;align-items:center}.ch-h h3{margin:0}
 .fv.cv2{height:120px}#ccv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:6px}
+.psave{position:absolute;top:6px;right:6px;height:24px;padding:0 8px;font-size:12px;border-radius:6px}.psave.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pad.hit .psave{color:var(--ink)}
 .pad{position:relative;height:96px;border:1px solid var(--line);border-radius:10px;background:var(--btn);padding:8px;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;cursor:pointer;user-select:none;transition:background .12s,transform .06s}
 .pad b{font-size:22px;line-height:1}.pad canvas{width:100%;height:30px}.pad small{color:var(--mute);font-size:12px}
 .pad.hit{background:var(--acc);color:#fff;transform:scale(.97);transition:none}.pad.hit small{color:#fff}
@@ -246,10 +247,10 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
     <div class="seg" role="group" aria-label="나누는 방식"><button id="cEq" aria-pressed="true">똑같이</button><button id="cOn" aria-pressed="false">타격 기준</button></div>
     <button id="cchoke" aria-pressed="false" title="켜면 새 패드를 칠 때 이전 소리를 끊어요">한 번에 하나만</button>
     <button id="crec" aria-pressed="false" title="재생 중에 친 패드를 선택한 트랙에 클립으로 남겨요">● 연주 녹음</button>
-    <button id="csave">조각을 샘플로 저장</button>
+    <button id="csave">모든 조각 저장</button>
   </div>
   <div class="fv cv2"><canvas id="ccv"></canvas></div>
-  <p class="sub">숫자 키 1~9, 0 (11번째부터는 Q W E R T Y)을 누르거나 패드를 클릭하면 그 조각이 울려요. 위 파형의 세로선을 끌면 조각 경계를 옮길 수 있어요.</p>
+  <p class="sub">숫자 키 1~9, 0 (11번째부터는 Q W E R T Y)을 누르거나 패드를 클릭하면 그 조각이 울려요. 위 파형의 세로선을 끌면 조각 경계를 옮길 수 있고, 패드의 <b>저장</b>을 누르면 그 조각만 샘플로 저장돼요.</p>
   <div class="pads" id="cpads"></div>
 </dialog>
 <dialog id="dpr" class="chop pr" aria-label="피아노롤">
@@ -706,7 +707,7 @@ function openChop(s){if($('#dpr').open)$('#dpr').close();const c=s.chop&&s.chop.
   const d=$('#dchop');if(!d.open)d.show();renderPads()}
 function cSeg(){$('#cEq').setAttribute('aria-pressed',CH.mode==='eq');$('#cOn').setAttribute('aria-pressed',CH.mode==='on')}
 function cSet(n,mode){CH.n=n;CH.mode=mode;CH.b=chopBounds(CH.s,n,mode);CH.s.chop={n,mode,b:CH.b};$('#cnv').textContent=n;cSeg();renderPads()}
-function renderPads(){const s=CH.s,L=$('#cpads');L.innerHTML=[...Array(CH.n).keys()].map(i=>`<div class="pad" data-i="${i}" role="button" aria-label="조각 ${i+1}"><b>${CLAB[i]}</b><canvas width="200" height="60"></canvas><small>${(CH.b[i+1]-CH.b[i]).toFixed(2)}초</small></div>`).join('');
+function renderPads(){const s=CH.s,L=$('#cpads');L.innerHTML=[...Array(CH.n).keys()].map(i=>`<div class="pad" data-i="${i}" role="button" aria-label="조각 ${i+1}"><b>${CLAB[i]}</b><button class="psave" data-save="${i}" title="이 조각만 샘플로 저장">저장</button><canvas width="200" height="60"></canvas><small>${(CH.b[i+1]-CH.b[i]).toFixed(2)}초</small></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.pad').forEach(el=>{const i=+el.dataset.i,c=el.querySelector('canvas'),g3=c.getContext('2d'),len=CH.b[i+1]-CH.b[i];g3.fillStyle=ink;g3.globalAlpha=.75;if(len>0)wave(g3,s,CH.b[i],c.width/len,0,c.width,0,2,c.height-4)});drawChop()}
 function drawChop(){const c=$('#ccv'),W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;if(!W||!CH)return;if(c.width!==Math.round(W*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const g3=c.getContext('2d');g3.setTransform(d,0,0,d,0,0);
   const s=CH.s,dur=s.buf.duration,pps=W/dur;g3.fillStyle=css('--lane');g3.fillRect(0,0,W,H);
@@ -724,12 +725,15 @@ function chopPlay(i){if(!CH||i>=CH.n)return;ctx.resume();const s=CH.s,st=CH.b[i]
     push();S.clips.push({id:uid(),tid,sid:s.id,start:t,offset:st,len});draw()}}
 function chopKey(e){const d=$('#dchop');if(!d.open||!CH||e.ctrlKey||e.metaKey||e.altKey)return false;const i=CKEYS.indexOf(e.code);if(i<0||i>=CH.n)return false;e.preventDefault();if(!e.repeat)chopPlay(i);return true}
 $('#dchop').addEventListener('keydown',e=>{if(e.target.matches('input[type=range]')&&CKEYS.indexOf(e.code)<0)return;if(chopKey(e))e.stopPropagation()});
-$('#cpads').addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(p){e.preventDefault();chopPlay(+p.dataset.i)}});
+$('#cpads').addEventListener('pointerdown',e=>{const sv=e.target.closest('.psave');if(sv){e.preventDefault();e.stopPropagation();const i=+sv.dataset.save,ns=saveSlice(i);sv.textContent='저장됨';sv.classList.add('done');setTimeout(()=>{sv.textContent='저장';sv.classList.remove('done')},1400);toast(`"${ns.name}"을 샘플로 저장했어요`);return}
+  const p=e.target.closest('.pad');if(p){e.preventDefault();chopPlay(+p.dataset.i)}});
+/* 조각 하나를 샘플로: 원본에서 잘라서 저장(나중에 템포·피치를 바꿔도 음질 그대로) */
+function saveSlice(i){const s=CH.s,k=s.k||1,a=CH.b[i],z=CH.b[i+1];return addSample(`${s.name} · 조각 ${CLAB[i]}`,sliceBuf(s.buf,a,z),s.bpm,{src:sliceBuf(s.src,a/k,z/k),k,pitch:s.pitch||0})}
 $('#cn').oninput=e=>cSet(+e.target.value,CH.mode);
 $('#cEq').onclick=()=>cSet(CH.n,'eq');$('#cOn').onclick=()=>{cSet(CH.n,'on');if(CH.mode==='on'&&CH.b.length-1===CH.n)toast('소리가 세게 들어가는 지점으로 나눴어요')};
 for(const id of['#cchoke','#crec'])$(id).onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(id==='#crec'&&on)toast(`재생하면서 패드를 치면 "${S.tracks[S.cur].name}" 트랙에 박자에 맞춰 기록돼요`)};
 $('#cclose2').onclick=()=>$('#dchop').close();
-$('#csave').onclick=()=>busy('조각 저장 중…',()=>{const s=CH.s,k=s.k||1;for(let i=0;i<CH.n;i++){const a=CH.b[i],z=CH.b[i+1];addSample(`${s.name} · 조각 ${CLAB[i]}`,sliceBuf(s.buf,a,z),s.bpm,{src:sliceBuf(s.src,a/k,z/k),k,pitch:s.pitch||0})}toast(`조각 ${CH.n}개를 샘플로 저장했어요`)});
+$('#csave').onclick=()=>busy('조각 저장 중…',()=>{for(let i=0;i<CH.n;i++)saveSlice(i);toast(`조각 ${CH.n}개를 샘플로 저장했어요`)});
 const ccv=$('#ccv');
 ccv.addEventListener('pointerdown',e=>{if(!CH)return;const r=ccv.getBoundingClientRect(),t=(e.clientX-r.left)/r.width*CH.s.buf.duration,pps=r.width/CH.s.buf.duration;let bi=-1,bd=10;for(let i=0;i<CH.n;i++){const dd=Math.abs(CH.b[i]-t)*pps;if(dd<bd){bd=dd;bi=i}}
   if(bi>=0){CH.drag=bi;ccv.setPointerCapture(e.pointerId)}else{const i=CH.b.findIndex((x,j)=>j<CH.n&&t>=x&&t<CH.b[j+1]);if(i>=0)chopPlay(i)}});
