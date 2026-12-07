@@ -139,6 +139,21 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #busy{position:fixed;inset:0;background:#0007;color:#fff;display:none;place-items:center;font-size:18px;font-weight:600;z-index:8}
 #busy.on{display:grid}
+/* 넓은 화면: 샘플·패턴·키트 선반을 왼쪽 세로 사이드바로 */
+@media(min-width:901px){
+  body{grid-template-columns:var(--sbw,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .bar{grid-column:1/-1}
+  .lib{grid-column:1;grid-row:2/4;border-top:0;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:12px;position:relative}
+  .arr{grid-column:2;grid-row:2}.hsr{grid-column:2;grid-row:3}
+  .lh{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px}.lh .seg{display:flex}.lh .seg button{flex:1;justify-content:center;padding:0 6px}
+  .lh p{font-size:12px;line-height:1.45}.lh>button{width:100%;justify-content:center}
+  .cards{flex-direction:column;overflow-x:hidden;overflow-y:auto;flex:1;min-height:0;padding:0 4px 8px 0;gap:10px}
+  .card,.kcard{width:auto;flex:none}.kg{max-height:none}
+  .chop:not(.rack){inset:auto 0 12px var(--sbw,300px)}
+  .rack{inset:64px auto auto calc(var(--sbw,300px) + 16px);width:min(1040px,calc(100vw - var(--sbw,300px) - 32px))}
+  .sbr{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:ew-resize;z-index:2}.sbr:hover,.sbr.on{background:var(--acc);opacity:.35}
+}
+@media(max-width:900px){.sbr{display:none}}
 @media(max-width:700px){.heads{width:128px}.tc input{display:none}.keys{display:none}#clock{font-size:17px;min-width:0}.io{margin-left:0}}
 @media(prefers-reduced-motion:reduce){#toast,.meter i{transition:none}}
 </style>
@@ -175,6 +190,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
   <div class="cards" id="cards"></div>
   <div class="cards" id="pcards" hidden></div>
   <div class="cards" id="kcards" hidden></div>
+  <div class="sbr" id="sbr" role="separator" aria-label="사이드바 너비 조절" title="끌어서 너비 조절"></div>
 </section>
 
 <dialog id="dcap">
@@ -1078,6 +1094,10 @@ $('#prclose').onclick=()=>$('#dpr').close();$('#dpr').addEventListener('close',(
 new ResizeObserver(()=>drawPR()).observe(prc);
 setShelf('s');
 
+/* 사이드바 너비: 오른쪽 가장자리를 끌어서 조절 (이 브라우저에 기억) */
+{const r=document.documentElement,sb=$('#sbr');try{const w=+localStorage.getItem('sbw');if(w)r.style.setProperty('--sbw',w+'px')}catch(e){}
+  sb.addEventListener('pointerdown',e=>{sb.setPointerCapture(e.pointerId);sb.classList.add('on');const mv=ev=>{const w=Math.max(220,Math.min(560,ev.clientX));r.style.setProperty('--sbw',w+'px')};
+    const upp=()=>{sb.classList.remove('on');sb.removeEventListener('pointermove',mv);sb.removeEventListener('pointerup',upp);try{localStorage.setItem('sbw',parseInt(getComputedStyle(r).getPropertyValue('--sbw')))}catch(e){}};sb.addEventListener('pointermove',mv);sb.addEventListener('pointerup',upp)})}
 /* ---------- 탭 소리 녹음 ---------- */
 const WK="registerProcessor('rec',class extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length)this.port.postMessage(c.map(a=>a.slice(0)));return true}})";
 let cap=null,wk=false,recN=0;
