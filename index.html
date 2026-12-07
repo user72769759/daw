@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>daw</title>
+<title>music</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -557,9 +557,9 @@ function wavF(b){const C=b.numberOfChannels,n=b.length,sr=b.sampleRate,ab=new Ar
 const peakOf=b=>{let p=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>p)p=a}}return p};
 $('#export').onclick=()=>{const e=songEnd();if(!e)return toast('타임라인에 클립이 없어요');const m=Math.floor(e/60),sec=(e%60).toFixed(1);
   $('#xinfo').textContent=`맨 앞부터 마지막 클립 끝까지 ${m?m+'분 ':''}${sec}초 · ${S.bpm} BPM · ${(ctx.sampleRate/1000).toFixed(1)}kHz 스테레오. 음소거·솔로 상태와 트랙 볼륨이 그대로 반영돼요.`;
-  $('#xname').value=`daw-${S.bpm}bpm`;$('#dexp').showModal()};
+  $('#xname').value=`music-${S.bpm}bpm`;$('#dexp').showModal()};
 $('#xcancel').onclick=()=>$('#dexp').close();
-$('#xok').onclick=()=>{const f=document.querySelector('[name=xf]:checked').value,name=safe($('#xname').value||'daw');$('#dexp').close();
+$('#xok').onclick=()=>{const f=document.querySelector('[name=xf]:checked').value,name=safe($("#xname").value||"music");$('#dexp').close();
   busy(f==='wav'?'WAV로 내보내는 중…':'MP3로 내보내는 중…',async()=>{let b=await renderMix();const pk=peakOf(b);
     if(f==='wav'){dl(wavF(b),name+'.wav');toast(pk>1?`WAV 저장 완료 · 최고 음량이 0dB를 넘었지만 float라 잘리지 않았어요`:'WAV 저장 완료 (무손실)')}
     else{let note='';if(pk>.999){const g=.966/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}note=` · 찢어지지 않게 음량을 ${(20*Math.log10(g)).toFixed(1)}dB 낮췄어요`}
