@@ -146,6 +146,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .wvg button{height:auto;min-height:92px;display:grid;gap:4px;justify-items:start;align-content:start;text-align:left;padding:10px 12px;white-space:normal;line-height:1.35}
 .wvg svg{width:100%;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}.wvg b{font-size:15px}.wvg span{font-size:12px;color:var(--mute)}
 .wvg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.wvg button[aria-pressed=true] span{color:inherit;opacity:.75}
+#syng button[aria-pressed=true],#synps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#syng button{font-weight:600}
 .syh{font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}.flg.syg{grid-template-columns:repeat(4,minmax(0,1fr))}.flg.syg .eqv .eqn{width:92px;font-size:20px;height:38px}
 #synenv{width:100%;height:64px;border:1px solid var(--line);border-radius:10px;background:var(--lane);display:block;margin:6px 0 2px}#synplay.live{background:var(--ink);color:var(--bg)}
 @media(max-width:1024px){.wvg{grid-template-columns:repeat(3,minmax(0,1fr))}.flg.syg{grid-template-columns:1fr 1fr}}
@@ -329,7 +330,7 @@ dialog{max-height:92dvh;overflow:auto}
   <div class="ch-h"><h3>신스 <span id="synname" class="meta"></span></h3><button id="synx" class="tb x" aria-label="닫기" title="닫기">×</button></div>
   <p class="sub">파형을 고르고 숫자로 소리 모양을 다듬어요. 바꿀 때마다 한 음씩 들려줘요. 바꾼 건 바로 이 채널에 적용돼요.</p>
   <div class="wvg" role="group" aria-label="파형"><button data-w="sine" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 13 L4.0 10.4 L6.0 8.0 L8.0 5.9 L10.0 4.3 L12.0 3.3 L14.0 3.0 L16.0 3.3 L18.0 4.3 L20.0 5.9 L22.0 8.0 L24.0 10.4 L26.0 13.0 L28.0 15.6 L30.0 18.0 L32.0 20.1 L34.0 21.7 L36.0 22.7 L38.0 23.0 L40.0 22.7 L42.0 21.7 L44.0 20.1 L46.0 18.0 L48.0 15.6 L50.0 13.0 L52.0 10.4 L54.0 8.0 L56.0 5.9 L58.0 4.3 L60.0 3.3 L62.0 3.0 L64.0 3.3 L66.0 4.3 L68.0 5.9 L70.0 8.0 L72.0 10.4 L74.0 13.0 L76.0 15.6 L78.0 18.0 L80.0 20.1 L82.0 21.7 L84.0 22.7 L86.0 23.0 L88.0 22.7 L90.0 21.7 L92.0 20.1 L94.0 18.0 L96.0 15.6 L98.0 13.0"/></svg><b>사인파</b><span>둥글고 깨끗한 소리. 서브베이스·휘파람</span></button><button data-w="triangle" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 13 L14 3 L38 23 L62 3 L86 23 L98 13"/></svg><b>삼각파</b><span>부드럽고 순한 소리. 피리·부드러운 리드</span></button><button data-w="square" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 23 L2 3 L26 3 L26 23 L50 23 L50 3 L74 3 L74 23 L98 23"/></svg><b>사각파</b><span>속이 빈 듯한 소리. 8비트 게임기·리드</span></button><button data-w="sawtooth" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 23 L26 3 L26 23 L50 3 L50 23 L74 3 L74 23 L98 3"/></svg><b>톱니파</b><span>밝고 꽉 찬 소리. 베이스·리드·패드</span></button><button data-w="noise" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 13 L6 6 L9 19 L13 4 L16 20 L20 9 L24 22 L27 5 L31 15 L35 3 L38 21 L42 10 L46 18 L49 4 L53 23 L57 8 L60 16 L64 3 L68 20 L71 11 L75 22 L79 6 L82 17 L86 4 L90 19 L93 9 L98 13"/></svg><b>노이즈</b><span>쉬익 하는 소리. 하이햇·바람·효과</span></button></div>
-  <div class="row tight flpre"><span class="meta">빠른 선택</span><button data-sp="base">기본</button><button data-sp="bass">베이스</button><button data-sp="sub">서브베이스</button><button data-sp="lead">리드</button><button data-sp="pluck">플럭</button><button data-sp="pad">패드</button><button data-sp="chip">8비트</button><button data-sp="hat">노이즈 햇</button></div>
+  <div class="syh" style="margin-top:4px">장르별 프리셋</div><div class="row tight flpre" id="syng" role="group" aria-label="장르"></div><div class="row tight flpre" id="synps" role="group" aria-label="프리셋"></div>
   <div class="row tight"><span class="meta">옥타브</span><div class="seg" id="synoct" role="group" aria-label="옥타브"><button data-o="-2">−2</button><button data-o="-1">−1</button><button data-o="0">0</button><button data-o="1">+1</button><button data-o="2">+2</button></div>
     <span class="meta">겹치기(유니즌)</span><div class="seg" id="synuni" role="group" aria-label="유니즌"><button data-u="1">1겹</button><button data-u="3">3겹</button><button data-u="5">5겹</button></div></div>
   <div class="syh">소리 크기 변화 · 누르는 순간부터 뗀 뒤까지</div>
@@ -337,10 +338,12 @@ dialog{max-height:92dvh;overflow:auto}
   <div class="flg syg">
     <div class="eqb" data-k="a"><div class="eqh"><b>어택</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="1" max="3000" step="1" aria-label="어택"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="어택"></div><div class="eqb" data-k="d"><div class="eqh"><b>디케이</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="5" max="4000" step="1" aria-label="디케이"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="디케이"></div><div class="eqb" data-k="s"><div class="eqh"><b>서스테인</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="서스테인"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="서스테인"></div><div class="eqb" data-k="r"><div class="eqh"><b>릴리즈</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="5" max="5000" step="1" aria-label="릴리즈"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="릴리즈"></div>
   </div>
-  <div class="syh">필터 · 소리 밝기</div>
+  <div class="syh">필터 · 소리 밝기 <span class="seg" id="synft" role="group" aria-label="필터 종류" style="margin:0 0 0 8px;vertical-align:middle"><button data-f="lp">로우패스</button><button data-f="hp">하이패스</button><button data-f="bp">밴드패스</button></span></div>
   <div class="flg syg">
     <div class="eqb" data-k="cut"><div class="eqh"><b>컷오프</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="40" max="20000" step="1" aria-label="컷오프"><span>Hz</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="컷오프"></div><div class="eqb" data-k="res"><div class="eqh"><b>레조넌스</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0.5" max="15" step="0.1" aria-label="레조넌스"><span></span></div><input class="eqr" type="range" min="0.5" max="15" step="0.1" aria-label="레조넌스"></div><div class="eqb" data-k="env"><div class="eqh"><b>필터 엔벨롭</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="필터 엔벨롭"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="필터 엔벨롭"></div><div class="eqb" data-k="det"><div class="eqh"><b>디튠</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="50" step="1" aria-label="디튠"><span>센트</span></div><input class="eqr" type="range" min="0" max="50" step="1" aria-label="디튠"></div>
   </div>
+  <div class="syh">음높이 떨어짐 · 거칠기 <span class="seg" id="synone" role="group" aria-label="음 길이" style="margin:0 0 0 8px;vertical-align:middle"><button data-n="0">누르는 만큼</button><button data-n="1">원샷(드럼)</button></span></div>
+  <div class="flg syg"><div class="eqb" data-k="pe"><div class="eqh"><b>피치 떨어짐</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="48" step="1" aria-label="피치 떨어짐"><span>반음</span></div><input class="eqr" type="range" min="0" max="48" step="1" aria-label="피치 떨어짐"></div><div class="eqb" data-k="pd"><div class="eqh"><b>떨어지는 시간</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="5" max="1000" step="1" aria-label="떨어지는 시간"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="떨어지는 시간"></div><div class="eqb" data-k="drv"><div class="eqh"><b>드라이브</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="드라이브"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="드라이브"></div></div>
   <div class="row"><button id="synplay">들어보기</button><span class="meta">피아노롤이나 채널 랙에서 찍으면 이 소리로 나요</span></div>
   <div class="act"><button id="synok" class="pri">완료</button></div>
 </dialog>
@@ -919,14 +922,16 @@ $('#flok').onclick=()=>{if(!FL.base)return;flApply({...FLV})};$('#flrm').onclick
 
 /* ---------- 신스 설정 창 ---------- */
 let SY=null,syT=0,syLive=[];
-const SYK={a:[1,3000,1],d:[5,4000,1],r:[5,5000,1],cut:[40,20000,1]},syLog=k=>!!SYK[k];
+const SYK={a:[1,3000,1],d:[5,4000,1],r:[5,5000,1],cut:[40,20000,1],pd:[5,1000,1]},syLog=k=>!!SYK[k];
 const s2v=(k,v)=>{const[a,b]=SYK[k];return Math.round(1000*Math.log(v/a)/Math.log(b/a))},v2s=(k,x)=>{const[a,b]=SYK[k];return Math.round(a*Math.pow(b/a,x/1000))};
-const syLim={a:[1,3000],d:[5,4000],s:[0,100],r:[5,5000],cut:[40,20000],res:[.5,15],env:[0,100],det:[0,50]};
+const syLim={a:[1,3000],d:[5,4000],s:[0,100],r:[5,5000],cut:[40,20000],res:[.5,15],env:[0,100],det:[0,50],pe:[0,48],pd:[5,1000],drv:[0,100]};let syGenre='techno';
 function syDesc(k,v){const p=SY.c.syn;if(k==='a')return v<15?'바로 터짐':v<200?'살짝 부풀며':'천천히 차오름';if(k==='d')return p.s>=100?'서스테인 100%라 영향 없음':v<150?'짧게 꺾임':v<800?'':'길게 줄어듦';
   if(k==='s')return v<=0?'누르고 있어도 사라짐':v>=100?'누르는 동안 그대로':'';if(k==='r')return v<60?'떼면 바로 멈춤':v<600?'':'떼고도 길게 남음';
-  if(k==='cut')return v>=18000?'다 열림':v<400?'아주 어둡게':v<2000?'어둡게':'';if(k==='res')return v<=1?'':v<5?'약간 삐익':'강하게 삐익';if(k==='env')return v<=0?'움직임 없음':'누를 때 밝아졌다 닫힘';if(k==='det')return p.uni>1?(v<6?'거의 겹침':v<20?'넓게':'아주 넓게(음이 흔들림)'):'1겹이라 영향 없음';return ''}
+  if(k==='cut'&&p.ft==='hp')return v<=40?'다 열림':v>5000?'얇게 · 고음만':'';if(k==='cut'&&p.ft==='bp')return v<500?'낮은 쪽만':v>4000?'높은 쪽만':'가운데만';if(k==='cut')return v>=18000?'다 열림':v<400?'아주 어둡게':v<2000?'어둡게':'';if(k==='res')return v<=1?'':v<5?'약간 삐익':'강하게 삐익';if(k==='env')return v<=0?'움직임 없음':'누를 때 반짝';if(k==='pe')return v<=0?'음높이 그대로':v>=24?'쿵! 킥처럼 떨어짐':'살짝 떨어짐';if(k==='pd')return p.pe<=0?'피치 떨어짐이 0이라 영향 없음':v<40?'빠르게':'천천히';if(k==='drv')return v<=0?'깨끗하게':v<40?'살짝 거칠게':'찢어지게';
+  if(k==='det')return p.uni>1?(v<6?'거의 겹침':v<20?'넓게':'아주 넓게(음이 흔들림)'):'1겹이라 영향 없음';return ''}
 function syShow(){const p=SY.c.syn;$('#synname').textContent=SY.c.name+' · '+SYW[p.w];for(const b of $$('#dsyn .wvg button'))b.setAttribute('aria-pressed',b.dataset.w===p.w);
-  for(const b of $$('#synoct button'))b.setAttribute('aria-pressed',+b.dataset.o===(p.oct||0));for(const b of $$('#synuni button'))b.setAttribute('aria-pressed',+b.dataset.u===(p.uni||1));
+  for(const b of $$('#synoct button'))b.setAttribute('aria-pressed',+b.dataset.o===(p.oct||0));for(const b of $$('#synft button'))b.setAttribute('aria-pressed',b.dataset.f===(p.ft||'lp'));for(const b of $$('#synone button'))b.setAttribute('aria-pressed',(+b.dataset.n===1)===!!p.one);
+  for(const b of $$('#syng button'))b.setAttribute('aria-pressed',b.dataset.g===syGenre);$('#synps').innerHTML=SYG.find(x=>x[0]===syGenre)[2]&&Object.entries(SYG.find(x=>x[0]===syGenre)[2]).map(([k,[n]])=>`<button data-sp="${k}" aria-pressed="${SY.c.preset===k}">${n}</button>`).join('');for(const b of $$('#synuni button'))b.setAttribute('aria-pressed',+b.dataset.u===(p.uni||1));
   for(const el of $$('#dsyn .eqb')){const k=el.dataset.k,v=p[k];el.querySelector('.eqn').value=v;el.querySelector('.eqr').value=syLog(k)?s2v(k,v):v;el.querySelector('.fk').textContent=syDesc(k,v)}synDrawEnv()}
 function synDrawEnv(){const cv=$('#synenv'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   const g=cv.getContext('2d'),p=SY.c.syn;g.clearRect(0,0,W,H);const hold=Math.max(300,p.a+p.d),tot=p.a+hold+p.r*1.2,x=ms=>6*d+ms/tot*(W-12*d),y=v=>H-6*d-v*(H-14*d),su=p.s/100;
@@ -937,14 +942,15 @@ function synDrawEnv(){const cv=$('#synenv'),r=cv.getBoundingClientRect(),d=devic
 function synStop(){for(const o of syLive)try{o.stop()}catch(e){}syLive=[];$('#synplay').classList.remove('live')}
 function synNote(midi,at,dur){syLive.push(...voice(ctx,master,ctx.currentTime+.02+at,dur,midi,.85*SY.c.vol*1.25,SY.c))}
 function synPing(){clearTimeout(syT);syT=setTimeout(()=>{ctx.resume();synStop();const p=SY.c.syn;synNote(SY.c.root??60,0,Math.max(.35,Math.min(1.6,p.a/1000+.35)))},90)}
-function openSyn(c){if(!c)return;if(!c.syn)c.syn={...SYD};push();SY={c};libAuto('syn');$('#dsyn').showModal();syShow();synPing()}
-function synSet(k,v){const p=SY.c.syn,[a,b]=syLim[k];v=+v;if(!isFinite(v))return syShow();p[k]=k==='res'?Math.round(Math.max(a,Math.min(b,v))*10)/10:Math.round(Math.max(a,Math.min(b,v)));syShow();synPing();if(S.playing)restart()}
+function openSyn(c){if(!c)return;if(!c.syn)c.syn={...SYD};c.syn={...SYD,...c.syn};if(c.preset){const G=SYG.find(x=>x[2][c.preset]);if(G)syGenre=G[0]}$('#syng').innerHTML=SYG.map(([k,n])=>`<button data-g="${k}">${n}</button>`).join('');push();SY={c};libAuto('syn');$('#dsyn').showModal();syShow();synPing()}
+function synSet(k,v){SY.c.preset=null;const p=SY.c.syn,[a,b]=syLim[k];v=+v;if(!isFinite(v))return syShow();p[k]=k==='res'?Math.round(Math.max(a,Math.min(b,v))*10)/10:Math.round(Math.max(a,Math.min(b,v)));syShow();synPing();if(S.playing)restart()}
 $('#dsyn').addEventListener('input',e=>{const b=e.target.closest('.eqb');if(!b||!e.target.classList.contains('eqr'))return;const k=b.dataset.k;synSet(k,syLog(k)?v2s(k,+e.target.value):+e.target.value)});
 $('#dsyn').addEventListener('change',e=>{const b=e.target.closest('.eqb');if(!b||!e.target.classList.contains('eqn'))return;synSet(b.dataset.k,e.target.value)});
 $('#dsyn').addEventListener('keydown',e=>{if(e.target.classList.contains('eqn')&&e.key==='Enter'){e.preventDefault();e.target.dispatchEvent(new Event('change',{bubbles:true}))}});
-$('#dsyn').addEventListener('click',e=>{const w=e.target.closest('.wvg button'),o=e.target.closest('#synoct button'),u=e.target.closest('#synuni button'),sp=e.target.closest('button[data-sp]');if(!w&&!o&&!u&&!sp)return;const p=SY.c.syn;
-  if(w)p.w=w.dataset.w;if(o)p.oct=+o.dataset.o;if(u)p.uni=+u.dataset.u;if(sp){Object.assign(p,SYP[sp.dataset.sp]);toast(`${sp.textContent} 소리로 바꿨어요`)}syShow();synPing();renderRack();if(PR)prInstUI();if(S.playing)restart()});
-$('#synplay').onclick=()=>{ctx.resume();synStop();const r=SY.c.root??60,st=60/S.bpm/2;[0,4,7,12,7,4].forEach((d,i)=>synNote(r+d,i*st,st*.9));synNote(r,6*st,st*3);synNote(r+4,6*st,st*3);synNote(r+7,6*st,st*3);$('#synplay').classList.add('live');setTimeout(()=>$('#synplay').classList.remove('live'),(9*st+.3)*1000)};
+$('#dsyn').addEventListener('click',e=>{const w=e.target.closest('.wvg button'),o=e.target.closest('#synoct button'),u=e.target.closest('#synuni button'),sp=e.target.closest('button[data-sp]'),gg=e.target.closest('#syng button'),ft=e.target.closest('#synft button'),on=e.target.closest('#synone button');
+  if(gg){syGenre=gg.dataset.g;return syShow()}if(!w&&!o&&!u&&!sp&&!ft&&!on)return;const p=SY.c.syn;if(ft)p.ft=ft.dataset.f;if(on)p.one=on.dataset.n==='1';if(!sp)SY.c.preset=null;
+  if(w)p.w=w.dataset.w;if(o)p.oct=+o.dataset.o;if(u)p.uni=+u.dataset.u;if(sp){const k=sp.dataset.sp;SY.c.syn={...SYP[k]};SY.c.preset=k;if(SY.c.name==='신스'||Object.values(SYPN).includes(SY.c.name))SY.c.name=SYPN[k];toast(`${SYPN[k]} 소리로 바꿨어요`)}syShow();synPing();renderRack();if(PR)prInstUI();if(S.playing)restart()});
+$('#synplay').onclick=()=>{ctx.resume();synStop();const r=SY.c.root??60,st=60/S.bpm/2;if(SY.c.syn.one){for(let i=0;i<8;i++)synNote(r,i*st,st*.5);$('#synplay').classList.add('live');setTimeout(()=>$('#synplay').classList.remove('live'),(8*st+.3)*1000);return}[0,4,7,12,7,4].forEach((d,i)=>synNote(r+d,i*st,st*.9));synNote(r,6*st,st*3);synNote(r+4,6*st,st*3);synNote(r+7,6*st,st*3);$('#synplay').classList.add('live');setTimeout(()=>$('#synplay').classList.remove('live'),(9*st+.3)*1000)};
 const synClose=()=>$('#dsyn').close();$('#synok').onclick=synClose;$('#synx').onclick=synClose;$('#dsyn').addEventListener('close',()=>{clearTimeout(syT);renderRack();if(PR){prInstUI();drawPR()}});
 $('#prsyn').onclick=()=>openSyn(prC());
 
@@ -1056,17 +1062,55 @@ const patSec=P=>P.bars*4*beat();
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nName=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const SYN={synth:'신스 (파형 고르기)',piano:'피아노',bass:'베이스',lead:'리드',pad:'패드'};
 /* 신스: 파형 5가지(사인·삼각·사각·톱니·노이즈) + 옥타브·유니즌·디튠 + ADSR + 로우패스 필터(컷오프·레조넌스·엔벨롭) */
-const SYD={w:'sawtooth',oct:0,uni:1,det:12,a:5,d:300,s:70,r:200,cut:6000,res:1,env:30};
-const SYP={base:{...SYD},bass:{w:'sawtooth',oct:-1,uni:1,det:0,a:3,d:250,s:40,r:80,cut:450,res:5,env:60},sub:{w:'sine',oct:-1,uni:1,det:0,a:6,d:300,s:100,r:120,cut:20000,res:.7,env:0},
-  lead:{w:'square',oct:0,uni:3,det:10,a:5,d:200,s:80,r:150,cut:3500,res:2,env:30},pluck:{w:'sawtooth',oct:0,uni:1,det:6,a:2,d:220,s:0,r:180,cut:700,res:3,env:75},
-  pad:{w:'sawtooth',oct:0,uni:5,det:18,a:700,d:1500,s:80,r:1400,cut:1800,res:1,env:15},chip:{w:'square',oct:1,uni:1,det:0,a:1,d:120,s:60,r:40,cut:20000,res:.7,env:0},
-  hat:{w:'noise',oct:0,uni:1,det:0,a:1,d:70,s:0,r:50,cut:20000,res:.7,env:0}};
+const SYD={w:'sawtooth',oct:0,uni:1,det:12,a:5,d:300,s:70,r:200,cut:6000,res:1,env:30,ft:'lp',pe:0,pd:60,drv:0,one:false};
+/* 장르별 프리셋. 값이 없는 칸은 기본값(SYD) */
+const SYG=[
+ ['basic','기본',{base:['기본',{}],bass:['베이스',{w:'sawtooth',oct:-1,det:0,a:3,d:250,s:40,r:80,cut:450,res:5,env:60}],sub:['서브베이스',{w:'sine',oct:-1,det:0,a:6,s:100,r:120,cut:20000,res:.7,env:0}],
+   lead:['리드',{w:'square',uni:3,det:10,d:200,s:80,r:150,cut:3500,res:2}],pluck:['플럭',{det:6,a:2,d:220,s:0,r:180,cut:700,res:3,env:75}],pad:['패드',{uni:5,det:18,a:700,d:1500,s:80,r:1400,cut:1800,env:15}],
+   chip:['8비트',{w:'square',oct:1,det:0,a:1,d:120,s:60,r:40,cut:20000,res:.7,env:0}]}],
+ ['techno','테크노',{tkick:['테크노 킥',{w:'sine',oct:-2,det:0,a:1,d:330,s:0,r:60,cut:20000,res:.7,env:0,pe:36,pd:40,drv:35,one:true}],
+   trumble:['럼블 베이스',{w:'sawtooth',oct:-2,det:0,a:4,d:380,s:25,r:150,cut:260,res:3,env:35,drv:45}],
+   tlead:['테크노 리드 신스',{w:'sawtooth',uni:3,det:14,a:3,d:260,s:45,r:220,cut:2200,res:7,env:50,drv:25}],
+   tstab:['테크노 스탭',{w:'sawtooth',uni:3,det:8,a:2,d:280,s:0,r:260,cut:1400,res:4,env:60,drv:10}],
+   tacid:['애시드 303',{w:'sawtooth',oct:-1,det:0,a:2,d:190,s:15,r:50,cut:380,res:14,env:85,drv:35}],
+   that:['테크노 하이햇',{w:'noise',det:0,a:1,d:40,s:0,r:25,ft:'hp',cut:8000,res:1,env:0,one:true}],
+   tohat:['오픈 하이햇',{w:'noise',det:0,a:2,d:220,s:0,r:120,ft:'hp',cut:7000,res:1,env:0,one:true}],
+   tclap:['클랩',{w:'noise',det:0,a:3,d:160,s:0,r:80,ft:'bp',cut:1300,res:2,env:15,drv:20,one:true}]}],
+ ['hard','하드 테크노',{hkick:['하드 킥',{w:'sine',oct:-2,det:0,a:1,d:420,s:0,r:60,cut:20000,res:.7,env:0,pe:48,pd:28,drv:85,one:true}],
+   hscreech:['스크리치',{w:'square',oct:1,uni:3,det:28,a:2,d:400,s:60,r:150,ft:'bp',cut:2600,res:12,env:40,drv:60}],
+   hbass:['하드 베이스 힛',{w:'sawtooth',oct:-1,det:0,a:1,d:260,s:0,r:80,cut:900,res:4,env:60,drv:55,pe:5,pd:30}],
+   hstab:['인더스트리얼 스탭',{w:'square',uni:3,det:16,a:1,d:220,s:0,r:180,cut:1800,res:6,env:55,drv:70}],
+   hnoise:['노이즈 히트',{w:'noise',det:0,a:1,d:350,s:0,r:200,ft:'lp',cut:5000,res:3,env:40,drv:50,one:true}]}],
+ ['house','하우스',{hokick:['하우스 킥',{w:'sine',oct:-2,det:0,a:1,d:380,s:0,r:60,cut:20000,res:.7,env:0,pe:24,pd:55,drv:12,one:true}],
+   hodeep:['딥 베이스',{w:'triangle',oct:-1,det:0,a:4,d:300,s:60,r:100,cut:900,res:1,env:20,drv:10}],
+   hoorgan:['오르간 스탭',{w:'square',det:0,a:2,d:240,s:0,r:160,cut:2600,res:1,env:25}],
+   hochord:['코드 패드',{w:'sawtooth',uni:3,det:10,a:40,d:600,s:60,r:500,cut:1600,res:1,env:20}],
+   hohat:['하우스 하이햇',{w:'noise',det:0,a:1,d:55,s:0,r:30,ft:'hp',cut:9000,res:.7,env:0,one:true}]}],
+ ['trance','트랜스',{trsaw:['슈퍼쏘 리드',{w:'sawtooth',uni:5,det:26,a:5,d:500,s:80,r:400,cut:7000,res:1,env:10}],
+   trpluck:['트랜스 플럭',{w:'sawtooth',uni:3,det:10,a:1,d:180,s:0,r:260,cut:900,res:5,env:85}],
+   trbass:['롤링 베이스',{w:'sawtooth',oct:-1,det:0,a:2,d:160,s:20,r:60,cut:700,res:3,env:50}],
+   trpad:['트랜스 패드',{w:'sawtooth',uni:5,det:20,a:900,d:2000,s:85,r:1800,cut:2400,res:1,env:10}]}],
+ ['hiphop','힙합·트랩',{h808:['808',{w:'sine',oct:-2,det:0,a:2,d:1300,s:55,r:450,cut:20000,res:.7,env:0,pe:12,pd:35,drv:30}],
+   hbell:['벨 리드',{w:'triangle',oct:1,det:0,a:1,d:700,s:0,r:700,cut:20000,res:.7,env:0}],
+   hpiano:['로즈 키즈',{w:'triangle',det:4,uni:3,a:4,d:900,s:25,r:500,cut:2200,res:1,env:20,drv:10}],
+   hhat:['트랩 하이햇',{w:'noise',det:0,a:1,d:30,s:0,r:20,ft:'hp',cut:9500,res:1,env:0,one:true}]}],
+ ['synthwave','신스웨이브',{swbrass:['80s 브라스',{w:'sawtooth',uni:3,det:12,a:60,d:500,s:70,r:300,cut:1100,res:1,env:50}],
+   swarp:['아르페지오',{w:'square',det:0,a:2,d:200,s:20,r:150,cut:2000,res:3,env:50}],
+   swbass:['신스 베이스',{w:'sawtooth',oct:-1,uni:3,det:6,a:2,d:220,s:50,r:100,cut:700,res:3,env:45}],
+   swpad:['드림 패드',{w:'triangle',uni:5,det:14,a:1200,d:2500,s:85,r:2500,cut:3000,res:1,env:10}]}],
+ ['lofi','로파이·앰비언트',{lfkeys:['로파이 키즈',{w:'triangle',det:6,uni:3,a:10,d:800,s:20,r:500,cut:1600,res:1,env:15,drv:15}],
+   lfbass:['따뜻한 베이스',{w:'sine',oct:-1,det:0,a:8,d:400,s:70,r:200,cut:20000,res:.7,env:0,drv:20}],
+   ampad:['앰비언트 패드',{w:'triangle',uni:5,det:15,a:1800,d:3000,s:90,r:3500,cut:2500,res:1,env:5}],
+   amair:['바람 노이즈',{w:'noise',det:0,a:1500,d:2000,s:70,r:2500,ft:'bp',cut:900,res:3,env:40}]}]];
+const SYP={},SYPN={};for(const[,,ps]of SYG)for(const[k,[n,v]]of Object.entries(ps)){SYP[k]={...SYD,...v};SYPN[k]=n}
 const SYW={sine:'사인파',triangle:'삼각파',square:'사각파',sawtooth:'톱니파',noise:'노이즈'},SYA={sine:1.25,triangle:1.15,square:.62,sawtooth:.75,noise:.55};
 let NZB=null;const noiseBuf=()=>{if(!NZB){const sr=ctx.sampleRate,n=sr*2;NZB=ctx.createBuffer(1,n,sr);const x=NZB.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1103515245+12345)>>>0;x[i]=s/2147483648-1}}return NZB};
 function synVoice(c,g,t,dur,midi,vel,p,out){const fr=440*Math.pow(2,(midi+12*(p.oct||0)-69)/12),at=Math.max(.001,p.a/1000),de=Math.max(.005,p.d/1000),su=p.s/100,re=Math.max(.005,p.r/1000);
-  const F=c.createBiquadFilter();F.type='lowpass';F.Q.value=p.res;F.connect(g);const base=Math.min(20000,p.cut),pk=Math.min(20000,base*Math.pow(2,p.env/100*5));
-  if(p.w==='noise'){const n=c.createBufferSource();n.buffer=noiseBuf();n.loop=true;n.playbackRate.value=Math.max(.25,Math.min(4,Math.pow(2,(midi+12*(p.oct||0)-72)/12)));n.connect(F);n.start(t,Math.random()*1.5);out.push(n)}
-  else{const N=p.uni||1;for(let k=0;k<N;k++){const o=c.createOscillator(),a=c.createGain();o.type=p.w;o.frequency.value=fr;o.detune.value=N>1?(k/(N-1)*2-1)*p.det:0;a.gain.value=1/Math.sqrt(N);o.connect(a);a.connect(F);o.start(t);out.push(o)}}
+  if(p.one)dur=at+de*2.2;const F=c.createBiquadFilter();F.type={lp:'lowpass',hp:'highpass',bp:'bandpass'}[p.ft]||'lowpass';F.Q.value=p.res;
+  if(p.drv>0){const k=1+p.drv/100*24,cv=new Float32Array(1025),nk=Math.tanh(k);for(let i=0;i<1025;i++){const x=i/512-1;cv[i]=Math.tanh(k*x)/nk}const ws=c.createWaveShaper();ws.curve=cv;ws.oversample='2x';const cg=c.createGain();cg.gain.value=1/(1+p.drv/100*1.5);F.connect(ws);ws.connect(cg);cg.connect(g)}else F.connect(g);
+  const base=Math.min(20000,p.cut),pk=Math.min(20000,base*Math.pow(2,p.env/100*5)),pm=Math.pow(2,(p.pe||0)/12),ptc=Math.max(.002,(p.pd||60)/1000/3);
+  if(p.w==='noise'){const n=c.createBufferSource();n.buffer=noiseBuf();n.loop=true;const pr=Math.max(.25,Math.min(4,Math.pow(2,(midi+12*(p.oct||0)-72)/12)));n.playbackRate.setValueAtTime(Math.min(4,pr*pm),t);if(pm!==1)n.playbackRate.setTargetAtTime(pr,t,ptc);n.connect(F);n.start(t,Math.random()*1.5);out.push(n)}
+  else{const N=p.uni||1;for(let k=0;k<N;k++){const o=c.createOscillator(),a=c.createGain();o.type=p.w;o.frequency.setValueAtTime(fr*pm,t);if(pm!==1)o.frequency.setTargetAtTime(fr,t,ptc);o.detune.value=N>1?(k/(N-1)*2-1)*p.det:0;a.gain.value=1/Math.sqrt(N);o.connect(a);a.connect(F);o.start(t);out.push(o)}}
   const A=vel*.3*(SYA[p.w]||1),ae=Math.min(at,dur),peak=A*(ae/at);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+ae);if(dur>at)g.gain.setTargetAtTime(A*su,t+at,de/3);g.gain.setTargetAtTime(0,t+dur,re/4);
   F.frequency.setValueAtTime(base,t);if(pk>base*1.01){F.frequency.linearRampToValueAtTime(pk,t+Math.max(.002,ae));F.frequency.setTargetAtTime(base,t+Math.max(.002,ae),de/3)}
   const end=t+dur+re*1.6+.03;for(const o of out)o.stop(end);return out}
@@ -1172,6 +1216,7 @@ $('#wRack').onclick=()=>{const d=$('#drack');if(d.open)d.close();else openRack()
 $('#rclose').onclick=()=>$('#drack').close();$('#drack').addEventListener('close',()=>$('#wRack').classList.remove('on'));
 const stepLike=(P,cid)=>P.notes.every(n=>n.ch!==cid||(Math.abs(n.s*4-Math.round(n.s*4))<1e-6&&n.l<=.25+1e-6));
 function addOpts(){const own=[...samples.values()].filter(s=>!s.kit);return'<option value="">+ 채널 추가…</option><optgroup label="기본 신스">'+Object.entries(SYN).map(([k,v])=>`<option value="y:${k}">${v}</option>`).join('')+'</optgroup>'+
+  SYG.filter(g=>g[0]!=='basic').map(([,gn,ps])=>`<optgroup label="신스 프리셋 · ${gn}">`+Object.entries(ps).map(([k,[n]])=>`<option value="Y:${k}">${n}</option>`).join('')+'</optgroup>').join('')+
   (own.length?'<optgroup label="내 샘플">'+own.map(s=>`<option value="s:${s.id}">${esc(s.name)}</option>`).join('')+'</optgroup>':'')+
   Object.values(S.kits).map(K=>`<optgroup label="키트: ${esc(K.name)}"><option value="K:${K.id}">▸ ${esc(K.name)} 통째로 (${K.pads.length}개)</option>`+K.pads.map(p=>{const s=samples.get(p.sid);return s?`<option value="s:${s.id}">${esc(catName(p.cat))} · ${esc(s.name)}</option>`:''}).join('')+'</optgroup>').join('')+
   (Object.keys(S.kits).length?'':'<option value="B">▸ 기본 드럼 키트 만들기</option>')+PACKS.filter(p=>!packKit(p.id)).map(p=>`<option value="P:${p.id}">▸ 내장: ${esc(p.name)} (${p.files.length}개)</option>`).join('')}
@@ -1220,8 +1265,8 @@ $('#rgrid').addEventListener('change',e=>{const m=e.target.closest('.cmenu');if(
 $('#radd').onchange=async e=>{const v=e.target.value;e.target.value='';if(!v)return;let made=[];
   if(v==='B'){const K=await busy('기본 드럼 키트 만드는 중…',makeBasicKit);if(K){push();made=K.pads.map(p=>chanForSample(samples.get(p.sid)))}}
   else if(v.startsWith('P:')){let K=null;try{K=await busy('내장 사운드 불러오는 중…',()=>loadPack(v.slice(2),true))}catch(er){toast(er.message)}if(K){push();made=K.pads.map(p=>chanForSample(samples.get(p.sid)))}if(!made.length)return}
-  else{push();if(v.startsWith('y:'))made=[addChannel({name:v==='y:synth'?'신스':SYN[v.slice(2)],inst:v.slice(2)})];else if(v.startsWith('s:'))made=[chanForSample(samples.get(+v.slice(2)),true)];else if(v.startsWith('K:'))made=S.kits[v.slice(2)].pads.map(p=>chanForSample(samples.get(p.sid)))}
-  if(!curPat()){newPat();renderPatSel();renderPats()}renderRack();if(made.length===1&&made[0].inst==='synth'){openSyn(made[0]);return}if(made[0])chHit(made[0]);toast(made.length>1?`채널 ${made.length}개를 추가했어요`:`"${made[0]&&made[0].name}" 채널을 추가했어요`)};
+  else{push();if(v.startsWith('y:')||v.startsWith('Y:'))made=v.startsWith('Y:')?[addChannel({name:SYPN[v.slice(2)],inst:'synth',syn:SYP[v.slice(2)]})]:[addChannel({name:v==='y:synth'?'신스':SYN[v.slice(2)],inst:v.slice(2)})];if(v.startsWith('Y:'))made[0].preset=v.slice(2);else if(v.startsWith('s:'))made=[chanForSample(samples.get(+v.slice(2)),true)];else if(v.startsWith('K:'))made=S.kits[v.slice(2)].pads.map(p=>chanForSample(samples.get(p.sid)))}
+  if(!curPat()){newPat();renderPatSel();renderPats()}renderRack();if(made.length===1&&made[0].inst==='synth'&&v==='y:synth'){openSyn(made[0]);return}if(made[0])chHit(made[0]);toast(made.length>1?`채널 ${made.length}개를 추가했어요`:`"${made[0]&&made[0].name}" 채널을 추가했어요`)};
 $('#drack').addEventListener('dragover',e=>e.preventDefault());
 $('#drack').addEventListener('drop',e=>{const id=+e.dataTransfer.getData('text/x-sample');if(!id)return;e.preventDefault();e.stopPropagation();const s=samples.get(id);if(!s)return;push();const c=chanForSample(s,true);if(!curPat()){newPat();renderPatSel();renderPats()}renderRack();chHit(c);toast(`"${c.name}" 채널을 추가했어요`)});
 $('#rbeat').onclick=()=>{const P=curPat();if(!P)return;const cat=c=>{const s=instSample(c);if(!s)return'';const k=s.kit&&S.kits[s.kit];const pd=k&&k.pads.find(p=>p.sid===s.id);return pd?pd.cat:classify(s.name+'.wav','',s.buf)};
