@@ -29,19 +29,20 @@ input[type=number]{width:78px;height:38px;border:1px solid var(--line);border-ra
 input[type=range]{accent-color:var(--ink)}
 .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px}
-.tp,.io{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tp,.io{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .io{margin-left:auto}
 #play{min-width:86px;justify-content:center}
 #tap{min-width:84px;justify-content:center;font-variant-numeric:tabular-nums}#tap.hit{transform:scale(.94)}
 #clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;min-width:178px;padding:0 6px}
 #clock small{font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
 .f{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
-.z input{width:84px}
+.z input{width:72px}
 .rec{border-color:var(--acc);color:var(--acc);font-weight:600}
 .rec i{width:10px;height:10px;border-radius:50%;background:var(--acc)}
 .arr{display:flex;overflow-y:auto;overflow-x:hidden;position:relative}
 .heads{flex:none;width:200px;background:var(--panel);border-right:1px solid var(--line);position:sticky;left:0;z-index:1}
 .rsp{height:28px;border-bottom:1px solid var(--line)}
+.addtr{display:flex;width:100%;height:44px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--mute);justify-content:flex-start;padding:0 14px;font-weight:600}.addtr:hover{color:var(--ink);background:var(--lane)}
 .th{height:76px;padding:7px 8px 7px 14px;border-bottom:1px solid var(--line);position:relative;display:grid;gap:5px;align-content:center}
 .th::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
 .th.cur{background:var(--lane2)}
@@ -117,7 +118,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .kcard{width:min(600px,92vw);cursor:default}.kh{display:flex;gap:10px;align-items:baseline}.kh b{font-size:15px}
 .kg{display:grid;gap:6px;max-height:190px;overflow:auto;padding-right:4px}.kgrp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.kgrp .meta{min-width:52px}
 .kp{height:28px;font-size:12px;padding:0 8px;max-width:170px;overflow:hidden;text-overflow:ellipsis}.kp.hit{background:var(--acc);border-color:var(--acc);color:#fff}
-.mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:150px}
+.mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:128px}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
 .rack{inset:64px auto auto 210px;width:min(1040px,calc(100vw - 220px));max-height:62vh;margin:0}
 .wh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;cursor:move;padding:0 40px 10px 0;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative}.wh>b{font-size:16px}.wh #rclose{position:absolute;top:0;right:0}
 .pr .ch-h{cursor:move}
@@ -215,7 +216,7 @@ dialog{max-height:92dvh;overflow:auto}
     <button id="metro" aria-pressed="false">메트로놈</button>
     <button id="snap" class="on" aria-pressed="true">격자 맞춤</button>
     <div class="seg mode" role="group" aria-label="재생 모드"><button id="mPat" aria-pressed="true" title="지금 패턴만 반복 재생">PAT</button><button id="mSong" aria-pressed="false" title="플레이리스트 전체 재생">SONG</button></div>
-    <select id="tpat" aria-label="지금 패턴" title="지금 편집·재생할 패턴"></select>
+    <select id="tpat" aria-label="지금 패턴" title="지금 편집·재생할 패턴"></select><button id="tpnew" title="새 패턴 만들기" aria-label="새 패턴 만들기">+</button>
     <button id="wRack" title="채널 랙 열기/닫기">채널 랙</button><button id="wPR" title="피아노롤 열기/닫기">피아노롤</button><button id="export" class="pri">Export</button>
     <label class="f z" title="타임라인 확대 (⌘+휠)"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 9.2 13 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="zoom" type="range" min="1.4" max="6.7" step="0.01" aria-label="타임라인 확대"></label>
   </div>
@@ -223,7 +224,7 @@ dialog{max-height:92dvh;overflow:auto}
 
 <main class="arr" id="arr"><div class="heads" id="heads"></div><div class="cvw" id="cvw"><canvas id="cv"></canvas></div></main>
 
-<div class="hsr"><button id="addtr">+ 트랙</button><button id="addpat" title="선택한 트랙, 재생 헤드가 있는 마디에 새 패턴을 만들어요">+ 패턴</button><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
+<div class="hsr"><input id="hs" type="range" min="0" max="60" step="0.01" value="0" aria-label="타임라인 가로 이동"><span id="saved" class="sv"></span><button id="reset" title="저장된 작업을 지우고 처음부터">새로 시작</button></div>
 
 <div class="libbg" id="libbg"></div>
 <section class="lib">
@@ -374,7 +375,7 @@ dialog{max-height:92dvh;overflow:auto}
 
 <script>
 {
-const ROW=76,RUL=28,BIN=256,PAL=['#4f8cff','#ff6b4a','#d9a21f','#b765e0','#1fb0a0','#e05a8a'];
+const ADDH=44,ROW=76,RUL=28,BIN=256,PAL=['#4f8cff','#ff6b4a','#d9a21f','#b765e0','#1fb0a0','#e05a8a'];
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
 const ctx=new (window.AudioContext||window.webkitAudioContext)();
 const master=ctx.createGain();master.connect(ctx.destination);
@@ -524,31 +525,35 @@ function redo(){if(!RD.length)return toast('다시 할 작업이 없어요');U.p
 function undo(){if(!U.length)return toast('되돌릴 작업이 없어요');RD.push(snap());applySnap(U.pop())}
 function applySnap(js){const o=JSON.parse(js);S.tracks=o.t;if(o.p)S.pats=o.p;if(o.ch)S.ch=o.ch;if(o.cp!==undefined)S.curPat=o.cp;S.clips=o.c.filter(c=>(c.pid!=null?!!S.pats[c.pid]:samples.has(c.sid)));S.sel=new Set();if(typeof PR!=='undefined'&&PR)drawPR();if(typeof renderPats==='function'){renderPats();renderPatSel();if($('#drack').open)renderRack();if(PR&&(!chan(PR.ch)||!S.pats[PR.pid]))$('#dpr').close()}S.cur=Math.min(S.cur,S.tracks.length-1);renderHeads();resize();restart()}
 function addTrack(name){const i=S.tracks.length;S.tracks.push({id:uid(),name:name||`트랙 ${i+1}`,vol:.8,mute:false,solo:false,color:PAL[i%PAL.length]})}
-function renderHeads(){heads.innerHTML='<div class="rsp"></div>'+S.tracks.map((t,i)=>`<div class="th${i===S.cur?' cur':''}" data-i="${i}" style="--c:${t.color}"><input class="tn" value="${esc(t.name)}" aria-label="트랙 이름"><div class="tc"><button class="tb${t.mute?' on':''}" data-a="m" title="음소거">M</button><button class="tb${t.solo?' on':''}" data-a="s" title="솔로">S</button><input type="range" min="0" max="1" step="0.01" value="${t.vol}" data-a="v" aria-label="볼륨"><button class="tb x" data-a="x" title="트랙 삭제" aria-label="트랙 삭제">×</button></div></div>`).join('')}
+function renderHeads(){heads.innerHTML='<div class="rsp"></div>'+S.tracks.map((t,i)=>`<div class="th${i===S.cur?' cur':''}" data-i="${i}" style="--c:${t.color}"><input class="tn" value="${esc(t.name)}" aria-label="트랙 이름"><div class="tc"><button class="tb${t.mute?' on':''}" data-a="m" title="음소거">M</button><button class="tb${t.solo?' on':''}" data-a="s" title="솔로">S</button><input type="range" min="0" max="1" step="0.01" value="${t.vol}" data-a="v" aria-label="볼륨"><button class="tb x" data-a="x" title="트랙 삭제" aria-label="트랙 삭제">×</button></div></div>`).join('')+'<button class="addtr" title="새 트랙을 맨 아래에 추가">+ 트랙 추가</button>'}
 const markCur=()=>heads.querySelectorAll('.th').forEach((e,i)=>e.classList.toggle('cur',i===S.cur));
-heads.addEventListener('click',e=>{const th=e.target.closest('.th');if(!th)return;const i=+th.dataset.i,t=S.tracks[i];S.cur=i;markCur();const a=e.target.closest('[data-a]')?.dataset.a;
+heads.addEventListener('click',e=>{if(e.target.closest('.addtr'))return newTrackUI();const th=e.target.closest('.th');if(!th)return;const i=+th.dataset.i,t=S.tracks[i];S.cur=i;markCur();const a=e.target.closest('[data-a]')?.dataset.a;
   if(a==='m'){t.mute=!t.mute;e.target.classList.toggle('on',t.mute);gains()}
   if(a==='s'){t.solo=!t.solo;e.target.classList.toggle('on',t.solo);gains()}
   if(a==='x'){if(S.tracks.length<2)return toast('트랙은 최소 하나 있어야 해요');push();S.clips=S.clips.filter(c=>c.tid!==t.id);S.tracks.splice(i,1);S.cur=Math.min(S.cur,S.tracks.length-1);renderHeads();resize();restart()}});
 heads.addEventListener('input',e=>{const th=e.target.closest('.th');if(!th)return;const t=S.tracks[+th.dataset.i];if(e.target.dataset.a==='v'){t.vol=+e.target.value;gains()}if(e.target.classList.contains('tn'))t.name=e.target.value});
 
 /* ---------- 그리기 ---------- */
-function resize(){const w=wrap.clientWidth,h=RUL+S.tracks.length*ROW,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';g.setTransform(d,0,0,d,0,0);draw()}
+function resize(){const w=wrap.clientWidth,h=RUL+S.tracks.length*ROW+ADDH,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';g.setTransform(d,0,0,d,0,0);draw()}
 /* 타임라인: 클립·격자는 바뀔 때만 그려 두고(정적 층), 재생 중엔 재생 헤드만 위에 그림 */
 function draw(fast){const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1,key=[W,H,d,S.sx,S.pps].join();
   if(!fast||key!==bgKey){if(bgc.width!==cv.width||bgc.height!==cv.height){bgc.width=cv.width;bgc.height=cv.height}bgx.setTransform(d,0,0,d,0,0);g=bgx;try{drawStatic()}finally{g=gMain}bgKey=key}
   gMain.setTransform(1,0,0,1,0,0);gMain.clearRect(0,0,cv.width,cv.height);gMain.drawImage(bgc,0,0);gMain.setTransform(d,0,0,d,0,0);
-  const px=(S.ph-S.sx)*S.pps;if(px>=-2&&px<=W+2){gMain.fillStyle=css('--acc');gMain.fillRect(Math.round(px)-1,0,2,H);gMain.beginPath();gMain.moveTo(px-6,0);gMain.lineTo(px+6,0);gMain.lineTo(px,9);gMain.fill()}
+  const px=(S.ph-S.sx)*S.pps;if(px>=-2&&px<=W+2){gMain.fillStyle=css('--acc');gMain.fillRect(Math.round(px)-1,0,2,H-ADDH);gMain.beginPath();gMain.moveTo(px-6,0);gMain.lineTo(px+6,0);gMain.lineTo(px,9);gMain.fill()}
   $('#clipbar').classList.toggle('show',S.sel.size>0)}
 function drawStatic(){const W=cv.clientWidth,H=cv.clientHeight,pps=S.pps,sx=S.sx,b=beat(),bp=b*pps;
   const C={a:css('--lane'),b:css('--lane2'),ln:css('--line'),ink:css('--ink'),mu:css('--mute'),p:css('--panel'),acc:css('--acc')};
   g.clearRect(0,0,W,H);S.tracks.forEach((t,i)=>{g.fillStyle=i%2?C.b:C.a;g.fillRect(0,RUL+i*ROW,W,ROW)});
+  {const y0=RUL+S.tracks.length*ROW;g.fillStyle=C.p;g.fillRect(0,y0,W,ADDH);g.fillStyle=C.ln;g.fillRect(0,y0,W,1);g.font='13px "IBM Plex Sans KR",sans-serif';g.textBaseline='middle';g.fillStyle=C.mu;
+    g.fillText(W<520?'+ 눌러서 트랙 추가':'+ 눌러서 트랙 추가 · 샘플이나 패턴을 여기에 놓으면 새 트랙으로 들어가요',14,y0+ADDH/2)}
   const step=bp<7?4:1;g.fillStyle=C.ln;
-  for(let k=Math.floor(sx/b/step)*step;;k+=step){const x=(k*b-sx)*pps;if(x>W)break;if(x<-1)continue;g.globalAlpha=k%4===0?1:.45;g.fillRect(Math.round(x),RUL,1,H-RUL)}g.globalAlpha=1;
+  for(let k=Math.floor(sx/b/step)*step;;k+=step){const x=(k*b-sx)*pps;if(x>W)break;if(x<-1)continue;g.globalAlpha=k%4===0?1:.45;g.fillRect(Math.round(x),RUL,1,H-RUL-ADDH)}g.globalAlpha=1;
+  {const P=curPat(),hint=W<520?'샘플을 끌어다 놓기':`샘플을 끌어다 놓거나, 더블클릭해서 ${P?`"${P.name}"`:'새 패턴'} 놓기`;g.font='12px "IBM Plex Sans KR",sans-serif';g.textBaseline='middle';g.fillStyle=C.mu;g.globalAlpha=.8;
+    S.tracks.forEach((t,i)=>{if(!S.clips.some(c=>c.tid===t.id))g.fillText(hint,14,RUL+i*ROW+ROW/2)});g.globalAlpha=1}
   g.fillStyle=C.p;g.fillRect(0,0,W,RUL);g.fillStyle=C.ln;g.fillRect(0,RUL-1,W,1);
   g.font='12px "IBM Plex Sans KR",sans-serif';g.textBaseline='middle';g.fillStyle=C.mu;const every=Math.max(1,Math.ceil(44/(bp*4)));
   for(let k=Math.floor(sx/(b*4));;k++){const x=(k*4*b-sx)*pps;if(x>W)break;if(k%every||x<-40)continue;g.fillRect(Math.round(x),RUL-11,1,10);g.fillText(String(k+1),Math.round(x)+5,RUL/2-1)}
-  const E=songEnd();if(E){const ex=Math.round((E-sx)*pps);if(ex<W){g.fillStyle=C.ink;g.globalAlpha=.06;g.fillRect(Math.max(0,ex),RUL,W,H-RUL);g.globalAlpha=1;if(ex>=0){g.fillStyle=C.acc;g.globalAlpha=.55;g.fillRect(ex-1,RUL,2,H-RUL);g.globalAlpha=1;g.fillText('여기서 처음으로',ex+6,RUL+11)}}}
+  const E=songEnd();if(E){const ex=Math.round((E-sx)*pps);if(ex<W){g.fillStyle=C.ink;g.globalAlpha=.06;g.fillRect(Math.max(0,ex),RUL,W,H-RUL-ADDH);g.globalAlpha=1;if(ex>=0){g.fillStyle=C.acc;g.globalAlpha=.55;g.fillRect(ex-1,RUL,2,H-RUL-ADDH);g.globalAlpha=1;g.fillText('여기서 처음으로',ex+6,RUL+11)}}}
   for(const c of S.clips){const ti=tix(c),s=samples.get(c.sid),P=c.pid!=null?S.pats[c.pid]:null;if(ti<0||(!s&&!P))continue;const x=(c.start-sx)*pps,w=c.len*pps;if(x>W||x+w<0)continue;
     const y=RUL+ti*ROW+4,h=ROW-8,tc=S.tracks[ti].color,on=S.sel.has(c.id);
     g.save();g.beginPath();g.roundRect?g.roundRect(x,y,w,h,5):g.rect(x,y,w,h);g.clip();
@@ -599,7 +604,7 @@ function dup(){const L=sel();if(!L.length)return;push();const t0=Math.min(...L.m
 let drag=null,box=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function hit(mx,my){const ti=Math.floor((my-RUL)/ROW);for(let i=S.clips.length-1;i>=0;i--){const c=S.clips[i];if(tix(c)!==ti)continue;const x=(c.start-S.sx)*S.pps,w=c.len*S.pps;if(mx>=x&&mx<=x+w){const ed=Math.min(8,w/4);return{c,m:mx>x+w-ed?'r':mx<x+ed?'l':'m'}}}return{ti}}
-cv.addEventListener('pointerdown',e=>{const[mx,my]=pos(e);cv.setPointerCapture(e.pointerId);if(my<RUL){drag={m:'seek'};seek(S.sx+mx/S.pps);return}
+cv.addEventListener('pointerdown',e=>{const[mx,my]=pos(e);if(my>=RUL+S.tracks.length*ROW){newTrackUI();return}cv.setPointerCapture(e.pointerId);if(my<RUL){drag={m:'seek'};seek(S.sx+mx/S.pps);return}
   const h=hit(mx,my),add=e.shiftKey||e.metaKey||e.ctrlKey;
   if(h.c){S.cur=tix(h.c);
     if(add&&h.m==='m'){S.sel.has(h.c.id)?S.sel.delete(h.c.id):S.sel.add(h.c.id);drag=null;markCur();draw();return}
@@ -626,7 +631,7 @@ cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();cons
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();S.sx=Math.max(0,S.sx+(e.deltaX||e.deltaY)/S.pps);draw()}},{passive:false});
 function setZoom(p,t,mx){S.pps=Math.min(800,Math.max(4,p));S.sx=Math.max(0,t-mx/S.pps);$('#zoom').value=Math.log(S.pps);draw()}
 cv.addEventListener('dragover',e=>e.preventDefault());
-cv.addEventListener('drop',e=>{const pid=+e.dataTransfer.getData('text/x-pattern');if(pid&&S.pats[pid]){e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);placePat(pid,Math.floor((my-RUL)/ROW),S.sx+mx/S.pps);return}const id=+e.dataTransfer.getData('text/x-sample');if(!id)return;e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);addClip(id,Math.floor((my-RUL)/ROW),S.sx+mx/S.pps)});
+cv.addEventListener('drop',e=>{const pid=+e.dataTransfer.getData('text/x-pattern');if(pid&&S.pats[pid]){e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);let ti=Math.floor((my-RUL)/ROW);if(ti>=S.tracks.length){addT=0;ti=newTrackUI(S.pats[pid].name)}placePat(pid,ti,S.sx+mx/S.pps);return}const id=+e.dataTransfer.getData('text/x-sample');if(!id)return;e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);let ti=Math.floor((my-RUL)/ROW);if(ti>=S.tracks.length&&samples.get(id)){addT=0;ti=newTrackUI(samples.get(id).name)}addClip(id,ti,S.sx+mx/S.pps)});
 addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=range]),textarea,select')||document.querySelector('dialog[open]:not(#dchop):not(#dpr):not(#drack)'))return;if(prKey(e)||chopKey(e))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(e.code==='Space'){e.preventDefault();tToggle();setTimeout(()=>requestAnimationFrame(uiTick),120)}
   else if(k==='home')seek(0);
@@ -670,7 +675,9 @@ $('#metro').onclick=e=>{S.metro=!S.metro;e.currentTarget.classList.toggle('on',S
 $('#snap').onclick=e=>{S.snap=!S.snap;e.currentTarget.classList.toggle('on',S.snap);e.currentTarget.setAttribute('aria-pressed',S.snap)};
 $('#zoom').oninput=e=>{const W=cv.clientWidth;setZoom(Math.exp(+e.target.value),S.sx+W/2/S.pps,W/2)};
 $('#hs').oninput=e=>{S.sx=+e.target.value;draw()};
-$('#addtr').onclick=()=>{push();addTrack();renderHeads();resize();$('#arr').scrollTop=1e6};
+/* 트랙 추가: 트랙 목록 맨 아래 줄(이름표 쪽·타임라인 쪽 모두)을 누르면 바로 그 자리에 생기고 이름을 고칠 수 있게 */
+let addT=0;function newTrackUI(name){const now=performance.now();if(now-addT<350)return;addT=now;push();addTrack(name);S.cur=S.tracks.length-1;renderHeads();resize();restart();
+  const a=$('#arr'),y=RUL+S.cur*ROW;if(y+ROW+ADDH>a.scrollTop+a.clientHeight)a.scrollTop=y+ROW+ADDH-a.clientHeight;const inp=heads.querySelectorAll('.th .tn')[S.cur];if(inp&&!name&&matchMedia('(pointer:fine)').matches){inp.focus();inp.select()}return S.cur}
 $('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''};
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const it=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),dirs=it.filter(x=>x.isDirectory);
@@ -1051,7 +1058,7 @@ function uiTick(){const pos=PL?patPos():S.playing?null:null;
 function songPatPos(pid){if(!S.playing)return null;pid=pid??S.curPat;const t=cur(),c=S.clips.find(c=>c.pid===pid&&t>=c.start&&t<c.start+c.len);return c?(t-c.start+c.offset)/beat():null}
 
 /* ---------- 패턴 선택 (툴바 + 채널 랙) ---------- */
-function renderPatSel(){const ps=Object.values(S.pats),o=ps.map(P=>`<option value="${P.id}">${esc(P.name)}</option>`).join('')||'<option value="">패턴 없음</option>';for(const id of['#tpat','#rpat']){const s=$(id);s.innerHTML=o;if(S.curPat!=null)s.value=S.curPat}
+function renderPatSel(){const ps=Object.values(S.pats),o=ps.map(P=>`<option value="${P.id}">${esc(P.name)}</option>`).join('')||'<option value="">패턴 없음</option>';for(const id of['#tpat','#rpat']){const s=$(id);s.innerHTML=o;if(S.curPat!=null)s.value=S.curPat}if(typeof bgKey!=='undefined'){bgKey='';requestAnimationFrame(()=>draw())}
   const P=curPat();if(P){$('#rbars').value=String(Math.min(4,P.bars));const sw=Math.round((P.swing||.5)*100);$('#rsw').value=sw;$('#rswv').textContent=sw===50?'없음':sw+'%'}}
 function selectPat(id){if(!S.pats[id])return;S.curPat=id;if(PL){const t=ctx.currentTime;PL.t0=t;PL.until=t}renderPatSel();renderRack();if(PR){PR.pid=id;PR.sel=new Set();drawPR()}}
 $('#tpat').onchange=e=>selectPat(+e.target.value);$('#rpat').onchange=e=>selectPat(+e.target.value);
@@ -1074,7 +1081,7 @@ function placePat(pid,ti,at){const P=S.pats[pid];if(!P)return;ti=Math.max(0,Math
   const c={id:uid(),tid,pid,start:st,offset:0,len:patSec(P)};S.clips.push(c);selOnly(c.id);S.cur=ti;markCur();if((st+c.len-S.sx)*S.pps>cv.clientWidth)S.sx=Math.max(0,st+c.len-cv.clientWidth*.8/S.pps);restart();
   toast(`"${P.name}" → ${S.tracks[ti].name} ${Math.round(st/bar)+1}마디`)}
 $('#rput').onclick=()=>{const P=curPat();if(!P)return;let ti=S.cur;if(!S.clips.some(c=>c.pid===P.id&&c.tid===S.tracks[ti].id)&&S.clips.some(c=>c.tid===S.tracks[ti].id&&c.pid==null))ti=pickTrack(P.name);placePat(P.id,ti,null)};
-$('#addpat').onclick=newPatternUI;
+$('#tpnew').onclick=newPatternUI;
 /* 플레이리스트: 빈 곳 더블클릭 = 지금 패턴 칠하기, 패턴 클립 더블클릭 = 그 패턴 열기 */
 cv.addEventListener('dblclick',e=>{const[mx,my]=pos(e);if(my<RUL)return;const h=hit(mx,my);if(h.c){if(h.c.pid!=null){selectPat(h.c.pid);openRack()}return}
   if(h.ti>=0&&h.ti<S.tracks.length){if(!curPat()){push();newPat();renderPatSel();renderRack();renderPats();U.pop()}placePat(S.curPat,h.ti,S.sx+mx/S.pps)}});
