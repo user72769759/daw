@@ -142,6 +142,14 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 #fltc{width:100%;height:128px;border:1px solid var(--line);border-radius:10px;background:var(--lane);display:block;margin:8px 0}
 #flplay.live,#fxplay.live{background:var(--ink);color:var(--bg);border-color:var(--ink)}#flbyp[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .flpre{flex-wrap:wrap}.flpre button{font-size:13px}
+.wvg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+.wvg button{height:auto;min-height:92px;display:grid;gap:4px;justify-items:start;align-content:start;text-align:left;padding:10px 12px;white-space:normal;line-height:1.35}
+.wvg svg{width:100%;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round}.wvg b{font-size:15px}.wvg span{font-size:12px;color:var(--mute)}
+.wvg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.wvg button[aria-pressed=true] span{color:inherit;opacity:.75}
+.syh{font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}.flg.syg{grid-template-columns:repeat(4,minmax(0,1fr))}.flg.syg .eqv .eqn{width:92px;font-size:20px;height:38px}
+#synenv{width:100%;height:64px;border:1px solid var(--line);border-radius:10px;background:var(--lane);display:block;margin:6px 0 2px}#synplay.live{background:var(--ink);color:var(--bg)}
+@media(max-width:1024px){.wvg{grid-template-columns:repeat(3,minmax(0,1fr))}.flg.syg{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.wvg{grid-template-columns:1fr 1fr}.flg.syg{grid-template-columns:1fr 1fr}.flg.syg .eqv .eqn{width:80px}}
 .fxg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 12px}
 .fxg button{height:auto;min-height:96px;display:grid;gap:6px;text-align:left;padding:12px;align-content:start;justify-content:stretch;white-space:normal;line-height:1.4}
 .fxg button b{font-size:16px}.fxg button span{font-size:12px;color:var(--mute)}.fxg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.fxg button[aria-pressed=true] span{color:inherit;opacity:.75}
@@ -317,6 +325,25 @@ dialog{max-height:92dvh;overflow:auto}
   <div class="row"><button id="flplay">미리 듣기</button><button id="flbyp" aria-pressed="false">필터 없이 비교</button><button id="flrm">필터 빼기</button></div>
   <div class="act"><button id="flcancel">취소</button><button id="flok" class="pri">적용</button></div>
 </dialog>
+<dialog id="dsyn" class="wide" aria-label="신스">
+  <div class="ch-h"><h3>신스 <span id="synname" class="meta"></span></h3><button id="synx" class="tb x" aria-label="닫기" title="닫기">×</button></div>
+  <p class="sub">파형을 고르고 숫자로 소리 모양을 다듬어요. 바꿀 때마다 한 음씩 들려줘요. 바꾼 건 바로 이 채널에 적용돼요.</p>
+  <div class="wvg" role="group" aria-label="파형"><button data-w="sine" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 13 L4.0 10.4 L6.0 8.0 L8.0 5.9 L10.0 4.3 L12.0 3.3 L14.0 3.0 L16.0 3.3 L18.0 4.3 L20.0 5.9 L22.0 8.0 L24.0 10.4 L26.0 13.0 L28.0 15.6 L30.0 18.0 L32.0 20.1 L34.0 21.7 L36.0 22.7 L38.0 23.0 L40.0 22.7 L42.0 21.7 L44.0 20.1 L46.0 18.0 L48.0 15.6 L50.0 13.0 L52.0 10.4 L54.0 8.0 L56.0 5.9 L58.0 4.3 L60.0 3.3 L62.0 3.0 L64.0 3.3 L66.0 4.3 L68.0 5.9 L70.0 8.0 L72.0 10.4 L74.0 13.0 L76.0 15.6 L78.0 18.0 L80.0 20.1 L82.0 21.7 L84.0 22.7 L86.0 23.0 L88.0 22.7 L90.0 21.7 L92.0 20.1 L94.0 18.0 L96.0 15.6 L98.0 13.0"/></svg><b>사인파</b><span>둥글고 깨끗한 소리. 서브베이스·휘파람</span></button><button data-w="triangle" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 13 L14 3 L38 23 L62 3 L86 23 L98 13"/></svg><b>삼각파</b><span>부드럽고 순한 소리. 피리·부드러운 리드</span></button><button data-w="square" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 23 L2 3 L26 3 L26 23 L50 23 L50 3 L74 3 L74 23 L98 23"/></svg><b>사각파</b><span>속이 빈 듯한 소리. 8비트 게임기·리드</span></button><button data-w="sawtooth" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 23 L26 3 L26 23 L50 3 L50 23 L74 3 L74 23 L98 3"/></svg><b>톱니파</b><span>밝고 꽉 찬 소리. 베이스·리드·패드</span></button><button data-w="noise" aria-pressed="false"><svg viewBox="0 0 100 26" aria-hidden="true"><path d="M2 13 L6 6 L9 19 L13 4 L16 20 L20 9 L24 22 L27 5 L31 15 L35 3 L38 21 L42 10 L46 18 L49 4 L53 23 L57 8 L60 16 L64 3 L68 20 L71 11 L75 22 L79 6 L82 17 L86 4 L90 19 L93 9 L98 13"/></svg><b>노이즈</b><span>쉬익 하는 소리. 하이햇·바람·효과</span></button></div>
+  <div class="row tight flpre"><span class="meta">빠른 선택</span><button data-sp="base">기본</button><button data-sp="bass">베이스</button><button data-sp="sub">서브베이스</button><button data-sp="lead">리드</button><button data-sp="pluck">플럭</button><button data-sp="pad">패드</button><button data-sp="chip">8비트</button><button data-sp="hat">노이즈 햇</button></div>
+  <div class="row tight"><span class="meta">옥타브</span><div class="seg" id="synoct" role="group" aria-label="옥타브"><button data-o="-2">−2</button><button data-o="-1">−1</button><button data-o="0">0</button><button data-o="1">+1</button><button data-o="2">+2</button></div>
+    <span class="meta">겹치기(유니즌)</span><div class="seg" id="synuni" role="group" aria-label="유니즌"><button data-u="1">1겹</button><button data-u="3">3겹</button><button data-u="5">5겹</button></div></div>
+  <div class="syh">소리 크기 변화 · 누르는 순간부터 뗀 뒤까지</div>
+  <canvas id="synenv"></canvas>
+  <div class="flg syg">
+    <div class="eqb" data-k="a"><div class="eqh"><b>어택</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="1" max="3000" step="1" aria-label="어택"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="어택"></div><div class="eqb" data-k="d"><div class="eqh"><b>디케이</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="5" max="4000" step="1" aria-label="디케이"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="디케이"></div><div class="eqb" data-k="s"><div class="eqh"><b>서스테인</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="서스테인"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="서스테인"></div><div class="eqb" data-k="r"><div class="eqh"><b>릴리즈</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="5" max="5000" step="1" aria-label="릴리즈"><span>ms</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="릴리즈"></div>
+  </div>
+  <div class="syh">필터 · 소리 밝기</div>
+  <div class="flg syg">
+    <div class="eqb" data-k="cut"><div class="eqh"><b>컷오프</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="40" max="20000" step="1" aria-label="컷오프"><span>Hz</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="컷오프"></div><div class="eqb" data-k="res"><div class="eqh"><b>레조넌스</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0.5" max="15" step="0.1" aria-label="레조넌스"><span></span></div><input class="eqr" type="range" min="0.5" max="15" step="0.1" aria-label="레조넌스"></div><div class="eqb" data-k="env"><div class="eqh"><b>필터 엔벨롭</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="필터 엔벨롭"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="필터 엔벨롭"></div><div class="eqb" data-k="det"><div class="eqh"><b>디튠</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="50" step="1" aria-label="디튠"><span>센트</span></div><input class="eqr" type="range" min="0" max="50" step="1" aria-label="디튠"></div>
+  </div>
+  <div class="row"><button id="synplay">들어보기</button><span class="meta">피아노롤이나 채널 랙에서 찍으면 이 소리로 나요</span></div>
+  <div class="act"><button id="synok" class="pri">완료</button></div>
+</dialog>
 <dialog id="dfx" class="wide" aria-label="효과음 만들기">
   <h3>효과음 만들기</h3>
   <p class="sub">지금 프로젝트 BPM에 딱 맞는 길이로 만들어요. 라이저는 끝나는 순간이 드롭, 다운리프터는 드롭 첫 박에 놓으면 돼요.</p>
@@ -353,7 +380,7 @@ dialog{max-height:92dvh;overflow:auto}
   <div class="ch-h"><h3>피아노롤 <span id="prname" class="meta"></span></h3><button id="prclose" class="tb x" aria-label="닫기" title="닫기">×</button></div>
   <div class="prbar">
     <div class="inst"><canvas id="prinstwave" width="240" height="72" aria-hidden="true"></canvas>
-      <div class="ic"><div class="row tight"><label class="f">채널 <select id="prch"></select></label><label class="f">소리 <select id="prinst"></select></label></div>
+      <div class="ic"><div class="row tight"><label class="f">채널 <select id="prch"></select></label><label class="f">소리 <select id="prinst"></select></label><button id="prsyn" hidden>신스 설정</button></div>
         <div class="row tight" id="prsamp"><label class="f">기준음 <select id="prroot" title="이 샘플의 원래 음높이. 이 건반에서 원래 소리가 나요"></select></label>
           <div class="seg"><button id="prPitch" aria-pressed="true" title="건반 높이에 따라 음높이가 바뀌어요">음높이 따라</button><button id="prShot" aria-pressed="false" title="어느 건반이든 원래 소리 그대로, 끝까지 울려요 (드럼용)">원샷</button></div></div></div></div>
     <label class="f">격자 <select id="prsnap"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option><option value="0">자유</option></select></label>
@@ -890,6 +917,37 @@ function flApply(v){const s=FL.s,base=FL.base;$('#dflt').close();busy('필터 �
   toast(v?`"${s.name}" 필터 스윕 · ${fltTxt(v)}`:`"${s.name}" 필터를 뺐어요`)})}
 $('#flok').onclick=()=>{if(!FL.base)return;flApply({...FLV})};$('#flrm').onclick=()=>flApply(null);
 
+/* ---------- 신스 설정 창 ---------- */
+let SY=null,syT=0,syLive=[];
+const SYK={a:[1,3000,1],d:[5,4000,1],r:[5,5000,1],cut:[40,20000,1]},syLog=k=>!!SYK[k];
+const s2v=(k,v)=>{const[a,b]=SYK[k];return Math.round(1000*Math.log(v/a)/Math.log(b/a))},v2s=(k,x)=>{const[a,b]=SYK[k];return Math.round(a*Math.pow(b/a,x/1000))};
+const syLim={a:[1,3000],d:[5,4000],s:[0,100],r:[5,5000],cut:[40,20000],res:[.5,15],env:[0,100],det:[0,50]};
+function syDesc(k,v){const p=SY.c.syn;if(k==='a')return v<15?'바로 터짐':v<200?'살짝 부풀며':'천천히 차오름';if(k==='d')return p.s>=100?'서스테인 100%라 영향 없음':v<150?'짧게 꺾임':v<800?'':'길게 줄어듦';
+  if(k==='s')return v<=0?'누르고 있어도 사라짐':v>=100?'누르는 동안 그대로':'';if(k==='r')return v<60?'떼면 바로 멈춤':v<600?'':'떼고도 길게 남음';
+  if(k==='cut')return v>=18000?'다 열림':v<400?'아주 어둡게':v<2000?'어둡게':'';if(k==='res')return v<=1?'':v<5?'약간 삐익':'강하게 삐익';if(k==='env')return v<=0?'움직임 없음':'누를 때 밝아졌다 닫힘';if(k==='det')return p.uni>1?(v<6?'거의 겹침':v<20?'넓게':'아주 넓게(음이 흔들림)'):'1겹이라 영향 없음';return ''}
+function syShow(){const p=SY.c.syn;$('#synname').textContent=SY.c.name+' · '+SYW[p.w];for(const b of $$('#dsyn .wvg button'))b.setAttribute('aria-pressed',b.dataset.w===p.w);
+  for(const b of $$('#synoct button'))b.setAttribute('aria-pressed',+b.dataset.o===(p.oct||0));for(const b of $$('#synuni button'))b.setAttribute('aria-pressed',+b.dataset.u===(p.uni||1));
+  for(const el of $$('#dsyn .eqb')){const k=el.dataset.k,v=p[k];el.querySelector('.eqn').value=v;el.querySelector('.eqr').value=syLog(k)?s2v(k,v):v;el.querySelector('.fk').textContent=syDesc(k,v)}synDrawEnv()}
+function synDrawEnv(){const cv=$('#synenv'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const g=cv.getContext('2d'),p=SY.c.syn;g.clearRect(0,0,W,H);const hold=Math.max(300,p.a+p.d),tot=p.a+hold+p.r*1.2,x=ms=>6*d+ms/tot*(W-12*d),y=v=>H-6*d-v*(H-14*d),su=p.s/100;
+  g.beginPath();g.moveTo(x(0),y(0));g.lineTo(x(p.a),y(1));const n=40;for(let i=1;i<=n;i++){const tt=(hold-p.a)*i/n;g.lineTo(x(p.a+tt),y(su+(1-su)*Math.exp(-tt/(p.d/3))))}
+  const lv=su+(1-su)*Math.exp(-(hold-p.a)/(p.d/3));for(let i=1;i<=n;i++){const tt=p.r*1.2*i/n;g.lineTo(x(hold+tt),y(lv*Math.exp(-tt/(p.r/4))))}
+  g.strokeStyle=flCss('--ink');g.lineWidth=2*d;g.stroke();g.lineTo(x(tot),y(0));g.closePath();g.globalAlpha=.08;g.fillStyle=flCss('--ink');g.fill();g.globalAlpha=1;
+  g.fillStyle=flCss('--mute');g.fillRect(Math.round(x(hold)),0,1,H);g.font=`${11*d}px "IBM Plex Sans KR",sans-serif`;g.textBaseline='top';g.fillText('누름',x(0)+3*d,3*d);g.fillText('뗌',x(hold)+4*d,3*d)}
+function synStop(){for(const o of syLive)try{o.stop()}catch(e){}syLive=[];$('#synplay').classList.remove('live')}
+function synNote(midi,at,dur){syLive.push(...voice(ctx,master,ctx.currentTime+.02+at,dur,midi,.85*SY.c.vol*1.25,SY.c))}
+function synPing(){clearTimeout(syT);syT=setTimeout(()=>{ctx.resume();synStop();const p=SY.c.syn;synNote(SY.c.root??60,0,Math.max(.35,Math.min(1.6,p.a/1000+.35)))},90)}
+function openSyn(c){if(!c)return;if(!c.syn)c.syn={...SYD};push();SY={c};libAuto('syn');$('#dsyn').showModal();syShow();synPing()}
+function synSet(k,v){const p=SY.c.syn,[a,b]=syLim[k];v=+v;if(!isFinite(v))return syShow();p[k]=k==='res'?Math.round(Math.max(a,Math.min(b,v))*10)/10:Math.round(Math.max(a,Math.min(b,v)));syShow();synPing();if(S.playing)restart()}
+$('#dsyn').addEventListener('input',e=>{const b=e.target.closest('.eqb');if(!b||!e.target.classList.contains('eqr'))return;const k=b.dataset.k;synSet(k,syLog(k)?v2s(k,+e.target.value):+e.target.value)});
+$('#dsyn').addEventListener('change',e=>{const b=e.target.closest('.eqb');if(!b||!e.target.classList.contains('eqn'))return;synSet(b.dataset.k,e.target.value)});
+$('#dsyn').addEventListener('keydown',e=>{if(e.target.classList.contains('eqn')&&e.key==='Enter'){e.preventDefault();e.target.dispatchEvent(new Event('change',{bubbles:true}))}});
+$('#dsyn').addEventListener('click',e=>{const w=e.target.closest('.wvg button'),o=e.target.closest('#synoct button'),u=e.target.closest('#synuni button'),sp=e.target.closest('button[data-sp]');if(!w&&!o&&!u&&!sp)return;const p=SY.c.syn;
+  if(w)p.w=w.dataset.w;if(o)p.oct=+o.dataset.o;if(u)p.uni=+u.dataset.u;if(sp){Object.assign(p,SYP[sp.dataset.sp]);toast(`${sp.textContent} 소리로 바꿨어요`)}syShow();synPing();renderRack();if(PR)prInstUI();if(S.playing)restart()});
+$('#synplay').onclick=()=>{ctx.resume();synStop();const r=SY.c.root??60,st=60/S.bpm/2;[0,4,7,12,7,4].forEach((d,i)=>synNote(r+d,i*st,st*.9));synNote(r,6*st,st*3);synNote(r+4,6*st,st*3);synNote(r+7,6*st,st*3);$('#synplay').classList.add('live');setTimeout(()=>$('#synplay').classList.remove('live'),(9*st+.3)*1000)};
+const synClose=()=>$('#dsyn').close();$('#synok').onclick=synClose;$('#synx').onclick=synClose;$('#dsyn').addEventListener('close',()=>{clearTimeout(syT);renderRack();if(PR){prInstUI();drawPR()}});
+$('#prsyn').onclick=()=>openSyn(prC());
+
 /* ---------- 효과음 만들기: 라이저 · 다운리프터 · 업리프터 · 스윕 (BPM 길이에 딱 맞게) ---------- */
 const FXN={riser:'라이저',down:'다운리프터',up:'업리프터',sweep:'스윕'},FXL={riser:4,down:2,up:2,sweep:2};
 let FX={k:'riser',bars:4,cache:null},fxLive=null;
@@ -996,7 +1054,22 @@ new ResizeObserver(()=>drawChop()).observe(ccv);
 /* ================= FL 방식: 채널 랙 · 패턴 · 피아노롤 · 플레이리스트 ================= */
 const patSec=P=>P.bars*4*beat();
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nName=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
-const SYN={piano:'피아노',bass:'베이스',lead:'리드',pad:'패드'};
+const SYN={synth:'신스 (파형 고르기)',piano:'피아노',bass:'베이스',lead:'리드',pad:'패드'};
+/* 신스: 파형 5가지(사인·삼각·사각·톱니·노이즈) + 옥타브·유니즌·디튠 + ADSR + 로우패스 필터(컷오프·레조넌스·엔벨롭) */
+const SYD={w:'sawtooth',oct:0,uni:1,det:12,a:5,d:300,s:70,r:200,cut:6000,res:1,env:30};
+const SYP={base:{...SYD},bass:{w:'sawtooth',oct:-1,uni:1,det:0,a:3,d:250,s:40,r:80,cut:450,res:5,env:60},sub:{w:'sine',oct:-1,uni:1,det:0,a:6,d:300,s:100,r:120,cut:20000,res:.7,env:0},
+  lead:{w:'square',oct:0,uni:3,det:10,a:5,d:200,s:80,r:150,cut:3500,res:2,env:30},pluck:{w:'sawtooth',oct:0,uni:1,det:6,a:2,d:220,s:0,r:180,cut:700,res:3,env:75},
+  pad:{w:'sawtooth',oct:0,uni:5,det:18,a:700,d:1500,s:80,r:1400,cut:1800,res:1,env:15},chip:{w:'square',oct:1,uni:1,det:0,a:1,d:120,s:60,r:40,cut:20000,res:.7,env:0},
+  hat:{w:'noise',oct:0,uni:1,det:0,a:1,d:70,s:0,r:50,cut:20000,res:.7,env:0}};
+const SYW={sine:'사인파',triangle:'삼각파',square:'사각파',sawtooth:'톱니파',noise:'노이즈'},SYA={sine:1.25,triangle:1.15,square:.62,sawtooth:.75,noise:.55};
+let NZB=null;const noiseBuf=()=>{if(!NZB){const sr=ctx.sampleRate,n=sr*2;NZB=ctx.createBuffer(1,n,sr);const x=NZB.getChannelData(0);let s=12345;for(let i=0;i<n;i++){s=(s*1103515245+12345)>>>0;x[i]=s/2147483648-1}}return NZB};
+function synVoice(c,g,t,dur,midi,vel,p,out){const fr=440*Math.pow(2,(midi+12*(p.oct||0)-69)/12),at=Math.max(.001,p.a/1000),de=Math.max(.005,p.d/1000),su=p.s/100,re=Math.max(.005,p.r/1000);
+  const F=c.createBiquadFilter();F.type='lowpass';F.Q.value=p.res;F.connect(g);const base=Math.min(20000,p.cut),pk=Math.min(20000,base*Math.pow(2,p.env/100*5));
+  if(p.w==='noise'){const n=c.createBufferSource();n.buffer=noiseBuf();n.loop=true;n.playbackRate.value=Math.max(.25,Math.min(4,Math.pow(2,(midi+12*(p.oct||0)-72)/12)));n.connect(F);n.start(t,Math.random()*1.5);out.push(n)}
+  else{const N=p.uni||1;for(let k=0;k<N;k++){const o=c.createOscillator(),a=c.createGain();o.type=p.w;o.frequency.value=fr;o.detune.value=N>1?(k/(N-1)*2-1)*p.det:0;a.gain.value=1/Math.sqrt(N);o.connect(a);a.connect(F);o.start(t);out.push(o)}}
+  const A=vel*.3*(SYA[p.w]||1),ae=Math.min(at,dur),peak=A*(ae/at);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+ae);if(dur>at)g.gain.setTargetAtTime(A*su,t+at,de/3);g.gain.setTargetAtTime(0,t+dur,re/4);
+  F.frequency.setValueAtTime(base,t);if(pk>base*1.01){F.frequency.linearRampToValueAtTime(pk,t+Math.max(.002,ae));F.frequency.setTargetAtTime(base,t+Math.max(.002,ae),de/3)}
+  const end=t+dur+re*1.6+.03;for(const o of out)o.stop(end);return out}
 const instSample=X=>{const i=X&&X.inst;return typeof i==='string'&&i.startsWith('s:')?samples.get(+i.slice(2))||null:null};
 function instKit(P){const i=P&&P.inst;return typeof i==='string'&&i.startsWith('k:')?S.kits[i.slice(2)]||null:null}
 const instName=X=>{const s=instSample(X);return s?s.name:SYN[X&&X.inst]||'피아노'};
@@ -1012,6 +1085,7 @@ function voice(c,dest,t,dur,midi,vel,X){const inst=typeof X==='string'?X:(X&&X.i
   const smp=typeof inst==='string'&&inst.startsWith('s:')?samples.get(+inst.slice(2)):null;
   if(smp){const n=c.createBufferSource(),rate=shot?1:Math.pow(2,(midi-root)/12);n.buffer=smp.buf;n.playbackRate.value=rate;n.connect(g);n.start(t);out.push(n);g.gain.linearRampToValueAtTime(vel,t+.002);
     if(shot){n.stop(t+smp.buf.duration+.02);return out}g.gain.setValueAtTime(vel,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.03);n.stop(t+dur+.05);return out}
+  if(inst==='synth')return synVoice(c,g,t,dur,midi,vel,{...SYD,...(X&&X.syn||{})},out);
   if(inst==='bass'){const F=lp(700,4);F.frequency.setValueAtTime(2600,t);F.frequency.exponentialRampToValueAtTime(600,t+.18);osc('sawtooth',f,0,.8,F);osc('sine',f,0,.9);g.gain.linearRampToValueAtTime(A*1.4,t+.005);g.gain.setValueAtTime(A*1.4,t+dur);rel=.06}
   else if(inst==='lead'){const F=lp(3200,1.5);osc('square',f,0,.5,F);osc('sawtooth',f,7,.5,F);g.gain.linearRampToValueAtTime(A,t+.01);g.gain.setValueAtTime(A,t+dur);rel=.12}
   else if(inst==='pad'){const F=lp(1500,.8);for(const d of[-9,0,9])osc('sawtooth',f,d,.4,F);g.gain.linearRampToValueAtTime(A,t+Math.min(.35,dur*.6));g.gain.setValueAtTime(A,t+dur);rel=.6}
@@ -1029,7 +1103,7 @@ function playPatAt(c,dest,P,t0,o={}){const b=beat(),out=[],a=o.a??0,z=o.z??P.bar
   for(const n of P.notes){if(o.only!=null&&n.ch!==o.only)continue;const ch=chan(n.ch);if(!ch||ch.mute)continue;const s=swingS(P,n.s);if(s<a-1e-6||s>=z-1e-9)continue;
     let d=dest;if(ch.pan){d=pans.get(ch.id);if(!d){d=c.createStereoPanner();d.pan.value=ch.pan;d.connect(dest);pans.set(ch.id,d)}}
     out.push(...voice(c,d,t0+(s-a)*b,Math.min(n.l,z-s)*b,n.p,(n.v??.8)*ch.vol*1.25,ch))}return out}
-function addChannel(o){const c={id:uid(),name:o.name||'채널',inst:o.inst||'piano',root:o.root??60,shot:!!o.shot,vol:o.vol??.8,pan:o.pan??0,mute:false,color:o.color||CHC[S.ch.length%CHC.length]};S.ch.push(c);return c}
+function addChannel(o){const c={id:uid(),name:o.name||'채널',inst:o.inst||'piano',root:o.root??60,shot:!!o.shot,vol:o.vol??.8,pan:o.pan??0,mute:false,color:o.color||CHC[S.ch.length%CHC.length]};if(c.inst==='synth')c.syn={...SYD,...(o.syn||{})};S.ch.push(c);return c}
 function chanForSample(s,dup){if(!dup){const c=S.ch.find(c=>c.inst==='s:'+s.id);if(c)return c}const root=s.root??guessRoot(s);return addChannel({name:s.name,inst:'s:'+s.id,root:root??60,shot:s.shot??(root==null&&s.buf.duration<1.5),vol:s.vol??.8})}
 function newPat(name){const n=Object.keys(S.pats).length+1;const P={id:uid(),name:name||`패턴 ${n}`,bars:1,swing:.5,notes:[],v2:1};S.pats[P.id]=P;S.curPat=P.id;return P}
 /* 예전 구조(패턴마다 악기 하나 / 키트 줄)를 채널 구조로 바꿔 줌 */
@@ -1111,7 +1185,7 @@ function renderRack(){const L=$('#rgrid'),P=curPat();$('#radd').innerHTML=addOpt
     else body=`<canvas class="cprev" width="${steps*26}" height="44" title="피아노롤로 찍은 음표 · 클릭해서 열기"></canvas>`;
     return`<div class="crow${c.mute?' muted':''}" data-c="${c.id}" style="--cc:${c.color};--ct:${txtOn(c.color)}"><button class="led" aria-pressed="${!c.mute}" title="켜기/끄기 (음소거)"></button>${knob('pan',(c.pan+1)/2,'팬 (좌우) · 더블클릭 가운데로')}${knob('vol',c.vol,'볼륨 · 더블클릭 기본값')}
       <button class="cname" title="클릭: 듣기 · 더블클릭: 피아노롤">${esc(c.name)}</button>${body}
-      <select class="cmenu" aria-label="채널 메뉴"><option value="">⋯</option><option value="pr">피아노롤 열기</option><option value="f4">4스텝마다 채우기</option><option value="f2">2스텝마다 채우기</option><option value="f1">모든 스텝 채우기</option><option value="clr">이 패턴에서 비우기</option><option value="ren">이름 바꾸기</option><option value="up">위로</option><option value="dn">아래로</option><option value="del">채널 삭제</option></select></div>`}).join('');
+      <select class="cmenu" aria-label="채널 메뉴"><option value="">⋯</option>${c.inst==='synth'?'<option value="syn">신스 설정</option>':''}<option value="pr">피아노롤 열기</option><option value="f4">4스텝마다 채우기</option><option value="f2">2스텝마다 채우기</option><option value="f1">모든 스텝 채우기</option><option value="clr">이 패턴에서 비우기</option><option value="ren">이름 바꾸기</option><option value="up">위로</option><option value="dn">아래로</option><option value="del">채널 삭제</option></select></div>`}).join('');
   L.querySelectorAll('.cprev').forEach(cv2=>{const c=chan(+cv2.closest('.crow').dataset.c),g3=cv2.getContext('2d'),ns=P.notes.filter(n=>n.ch===c.id);if(!ns.length)return;const lo=Math.min(...ns.map(n=>n.p)),hi=Math.max(...ns.map(n=>n.p)),sp=Math.max(6,hi-lo+1),bw=cv2.width/(P.bars*4);
     g3.fillStyle=c.color;for(const n of ns)g3.fillRect(n.s*bw,cv2.height-4-(n.p-lo+1)*(cv2.height-8)/sp,Math.max(3,n.l*bw-1),Math.max(2,(cv2.height-8)/sp))})}
 function rackSet(cid,j,want,acc){const P=curPat(),c=chan(cid),s=j/4,ix=P.notes.findIndex(n=>n.ch===cid&&Math.abs(n.s-s)<1e-6);
@@ -1137,6 +1211,7 @@ addEventListener('pointermove',e=>{if(kdrag){if(!e.buttons){kdrag=null;return}co
 addEventListener('pointerup',()=>{paint=null;if(kdrag){kdrag=null;if(S.playing)restart()}});
 $('#rgrid').addEventListener('change',e=>{const m=e.target.closest('.cmenu');if(!m)return;const a=m.value;m.value='';if(!a)return;const c=chan(+m.closest('.crow').dataset.c),P=curPat(),i=S.ch.indexOf(c);
   if(a==='pr')return openPR(S.curPat,c.id);
+  if(a==='syn')return openSyn(c);
   if(a==='ren'){const n=prompt('채널 이름',c.name);if(n){push();c.name=n;renderRack();if(PR)prInstUI()}return}
   push();if(a==='up'&&i>0){S.ch.splice(i,1);S.ch.splice(i-1,0,c)}else if(a==='dn'&&i<S.ch.length-1){S.ch.splice(i,1);S.ch.splice(i+1,0,c)}
   else if(a==='del'){S.ch.splice(i,1);for(const Q of Object.values(S.pats))Q.notes=Q.notes.filter(n=>n.ch!==c.id);if(PR&&PR.ch===c.id)$('#dpr').close();toast(`"${c.name}" 채널을 지웠어요 (⌘Z로 되돌리기)`)}
@@ -1145,8 +1220,8 @@ $('#rgrid').addEventListener('change',e=>{const m=e.target.closest('.cmenu');if(
 $('#radd').onchange=async e=>{const v=e.target.value;e.target.value='';if(!v)return;let made=[];
   if(v==='B'){const K=await busy('기본 드럼 키트 만드는 중…',makeBasicKit);if(K){push();made=K.pads.map(p=>chanForSample(samples.get(p.sid)))}}
   else if(v.startsWith('P:')){let K=null;try{K=await busy('내장 사운드 불러오는 중…',()=>loadPack(v.slice(2),true))}catch(er){toast(er.message)}if(K){push();made=K.pads.map(p=>chanForSample(samples.get(p.sid)))}if(!made.length)return}
-  else{push();if(v.startsWith('y:'))made=[addChannel({name:SYN[v.slice(2)],inst:v.slice(2)})];else if(v.startsWith('s:'))made=[chanForSample(samples.get(+v.slice(2)),true)];else if(v.startsWith('K:'))made=S.kits[v.slice(2)].pads.map(p=>chanForSample(samples.get(p.sid)))}
-  if(!curPat()){newPat();renderPatSel();renderPats()}renderRack();if(made[0])chHit(made[0]);toast(made.length>1?`채널 ${made.length}개를 추가했어요`:`"${made[0]&&made[0].name}" 채널을 추가했어요`)};
+  else{push();if(v.startsWith('y:'))made=[addChannel({name:v==='y:synth'?'신스':SYN[v.slice(2)],inst:v.slice(2)})];else if(v.startsWith('s:'))made=[chanForSample(samples.get(+v.slice(2)),true)];else if(v.startsWith('K:'))made=S.kits[v.slice(2)].pads.map(p=>chanForSample(samples.get(p.sid)))}
+  if(!curPat()){newPat();renderPatSel();renderPats()}renderRack();if(made.length===1&&made[0].inst==='synth'){openSyn(made[0]);return}if(made[0])chHit(made[0]);toast(made.length>1?`채널 ${made.length}개를 추가했어요`:`"${made[0]&&made[0].name}" 채널을 추가했어요`)};
 $('#drack').addEventListener('dragover',e=>e.preventDefault());
 $('#drack').addEventListener('drop',e=>{const id=+e.dataTransfer.getData('text/x-sample');if(!id)return;e.preventDefault();e.stopPropagation();const s=samples.get(id);if(!s)return;push();const c=chanForSample(s,true);if(!curPat()){newPat();renderPatSel();renderPats()}renderRack();chHit(c);toast(`"${c.name}" 채널을 추가했어요`)});
 $('#rbeat').onclick=()=>{const P=curPat();if(!P)return;const cat=c=>{const s=instSample(c);if(!s)return'';const k=s.kit&&S.kits[s.kit];const pd=k&&k.pads.find(p=>p.sid===s.id);return pd?pd.cat:classify(s.name+'.wav','',s.buf)};
@@ -1246,7 +1321,7 @@ const prc=$('#prcv'),pg2=prc.getContext('2d'),prP=()=>PR&&S.pats[PR.pid],prC=()=
 const myNotes=()=>{const P=prP();return P?P.notes.filter(n=>n.ch===PR.ch):[]};
 function prInstUI(){const c=prC();if(!c)return;$('#prch').innerHTML=S.ch.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');$('#prch').value=c.id;
   $('#prinst').innerHTML='<optgroup label="내 샘플">'+[...samples.values()].map(s=>`<option value="s:${s.id}">${s.kit?'키트 · ':''}${esc(s.name)}</option>`).join('')+'</optgroup><optgroup label="기본 신스">'+Object.entries(SYN).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+'</optgroup>';
-  const sm=instSample(c);$('#prinst').value=sm?'s:'+sm.id:(SYN[c.inst]?c.inst:'piano');$('#prsamp').hidden=!sm;
+  const sm=instSample(c);$('#prinst').value=sm?'s:'+sm.id:(SYN[c.inst]?c.inst:'piano');$('#prsamp').hidden=!sm;$('#prsyn').hidden=c.inst!=='synth';
   if(sm){$('#prroot').value=c.root??60;$('#prPitch').setAttribute('aria-pressed',!c.shot);$('#prShot').setAttribute('aria-pressed',!!c.shot);$('#prroot').disabled=!!c.shot}
   const cvw=$('#prinstwave'),g3=cvw.getContext('2d');g3.clearRect(0,0,cvw.width,cvw.height);g3.fillStyle=c.color;if(sm){wave(g3,sm,0,cvw.width/sm.buf.duration,0,cvw.width,0,4,cvw.height-8)}else{g3.font='600 26px "IBM Plex Sans KR",sans-serif';g3.textAlign='center';g3.textBaseline='middle';g3.fillText('♪ '+instName(c),cvw.width/2,cvw.height/2)}}
 function openPR(pid,cid){if($('#dchop').open)$('#dchop').close();let P=S.pats[pid];if(!P){if(!S.ch.length)return toast('먼저 채널을 추가해 주세요');push();P=newPat();renderPatSel();renderPats()}
@@ -1318,7 +1393,7 @@ function prKey(e){if(!$('#dpr').open||!PR||e.target.matches('input,select'))retu
   if((k==='ArrowLeft'||k==='ArrowRight')&&PR.sel.size){e.preventDefault();const q=prSnap()||.25,d=k==='ArrowRight'?q:-q,L=selN();if(L.every(n=>n.s+d>=0&&n.s+n.l+d<=P.bars*4+1e-6)){push();L.forEach(n=>n.s+=d);prChanged()}return true}
   if(k==='Escape'&&PR.sel.size){PR.sel=new Set();drawPR();return true}return false}
 $('#prch').onchange=e=>{if(!PR)return;openPR(PR.pid,+e.target.value)};
-$('#prinst').onchange=e=>{const c=prC();if(!c)return;push();const v=e.target.value;c.inst=v;const sm=instSample(c);if(sm){const r=guessRoot(sm);c.root=r??60;c.shot=r==null&&sm.buf.duration<1.5}prInstUI();drawPR();renderRack();prSound(sm&&!c.shot?c.root:60,.5)};
+$('#prinst').onchange=e=>{const c=prC();if(!c)return;push();const v=e.target.value;c.inst=v;if(v==='synth'&&!c.syn)c.syn={...SYD};const sm=instSample(c);if(sm){const r=guessRoot(sm);c.root=r??60;c.shot=r==null&&sm.buf.duration<1.5}prInstUI();drawPR();renderRack();prSound(sm&&!c.shot?c.root:60,.5)};
 $('#prroot').onchange=e=>{const c=prC();if(!c)return;push();c.root=+e.target.value;prInstUI();drawPR();prSound(c.root,.5)};
 $('#prPitch').onclick=()=>{const c=prC();if(!c||!c.shot)return;push();c.shot=false;prInstUI();drawPR()};$('#prShot').onclick=()=>{const c=prC();if(!c||c.shot)return;push();c.shot=true;prInstUI();drawPR()};
 $('#prsnap').onchange=()=>drawPR();
