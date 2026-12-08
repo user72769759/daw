@@ -137,6 +137,15 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .eqv{display:flex;align-items:baseline;gap:6px}.eqv .eqn{width:92px;font-size:28px;font-weight:600;height:48px;text-align:right}.eqk{min-width:2em}
 .eqr{width:100%}#eqplay.live{background:var(--ink);color:var(--bg);border-color:var(--ink)}#eqbyp[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(max-width:700px){.eqg{grid-template-columns:1fr}}
+.flg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}.flg .eqb{gap:6px;padding:10px 12px}.flg .eqh b{font-size:15px}.flg .eqv .eqn{width:104px;font-size:22px;height:40px}
+#fltc{width:100%;height:128px;border:1px solid var(--line);border-radius:10px;background:var(--lane);display:block;margin:8px 0}
+#flplay.live,#fxplay.live{background:var(--ink);color:var(--bg);border-color:var(--ink)}#flbyp[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.flpre{flex-wrap:wrap}.flpre button{font-size:13px}
+.fxg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.fxg button{height:auto;min-height:96px;display:grid;gap:6px;text-align:left;padding:12px;align-content:start;justify-content:stretch;white-space:normal;line-height:1.4}
+.fxg button b{font-size:16px}.fxg button span{font-size:12px;color:var(--mute)}.fxg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.fxg button[aria-pressed=true] span{color:inherit;opacity:.75}
+#fxc{width:100%;height:110px;border:1px solid var(--line);border-radius:10px;background:var(--lane);display:block;margin:8px 0}
+@media(max-width:1024px){.flg{grid-template-columns:1fr 1fr}}@media(max-width:700px){.flg{grid-template-columns:1fr}#dflt .seg{display:flex;flex-wrap:wrap}#dflt .seg button{flex:1 1 auto;height:auto;min-height:36px;white-space:normal}.fxg{grid-template-columns:1fr 1fr}}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
 .xo{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0;cursor:pointer;background:var(--btn)}
 .xo:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -219,7 +228,7 @@ dialog{max-height:92dvh;overflow:auto}
 <div class="libbg" id="libbg"></div>
 <section class="lib">
   <div class="lh"><div class="lhtop"><div class="seg" role="group" aria-label="선반"><button id="tabS" aria-pressed="true">샘플 <span id="nS" class="meta"></span></button><button id="tabP" aria-pressed="false">패턴 <span id="nP" class="meta"></span></button><button id="tabK" aria-pressed="false">키트 <span id="nK" class="meta"></span></button></div><button id="libx" class="tb x" aria-label="라이브러리 닫기" title="닫기">×</button></div>
-    <p id="libhint"></p><button id="bounce">믹스를 샘플로</button><button id="rec" class="rec"><i></i>탭 소리 녹음</button><label class="btn" id="filelbl">파일 불러오기<input id="file" type="file" accept="audio/*,video/*" multiple hidden></label><button id="newpat2" class="pri" hidden>+ 빈 패턴</button><button id="kitload" class="pri" hidden>키트 폴더 불러오기</button><button id="kitload2" hidden>파일 여러 개 고르기</button></div>
+    <p id="libhint"></p><button id="bounce">믹스를 샘플로</button><button id="rec" class="rec"><i></i>탭 소리 녹음</button><label class="btn" id="filelbl">파일 불러오기<input id="file" type="file" accept="audio/*,video/*" multiple hidden></label><button id="fxmake">효과음 만들기</button><button id="newpat2" class="pri" hidden>+ 빈 패턴</button><button id="kitload" class="pri" hidden>키트 폴더 불러오기</button><button id="kitload2" hidden>파일 여러 개 고르기</button></div>
   <input id="kitdir" type="file" webkitdirectory directory multiple hidden><input id="kitfiles" type="file" accept="audio/*" multiple hidden>
   <div class="cards" id="cards"></div>
   <div class="cards" id="pcards" hidden></div>
@@ -291,6 +300,31 @@ dialog{max-height:92dvh;overflow:auto}
   <div class="row"><button id="eqplay">미리 듣기</button><button id="eqbyp" aria-pressed="false" title="누르고 있는 동안 EQ 없이 원래 소리로">EQ 없이 비교</button><button id="eqreset">모두 0으로</button></div>
   <div class="act"><button id="eqcancel">취소</button><button id="eqok" class="pri">적용</button></div>
 </dialog>
+<dialog id="dflt" class="wide" aria-label="필터 스윕">
+  <h3>필터 스윕 <span id="flname" class="meta"></span></h3>
+  <p class="sub">필터 문(컷오프)을 시간에 따라 열거나 닫아요. 아래 그림의 선이 그 높이예요. 선 아래 소리만 남는다고 생각하면 돼요(로우패스).</p>
+  <div class="row tight flpre"><span class="meta">빠른 선택</span><button data-p="open">점점 열기</button><button data-p="close">점점 닫기</button><button data-p="hpup">저음 빼며 올리기</button><button data-p="hpdown">저음 다시 넣기</button><button data-p="band">밴드 스윕</button></div>
+  <div class="seg" role="group" aria-label="필터 종류"><button data-t="lp" aria-pressed="true">로우패스 · 높은 소리 깎기</button><button data-t="hp" aria-pressed="false">하이패스 · 낮은 소리 깎기</button><button data-t="bp" aria-pressed="false">밴드패스 · 가운데만</button></div>
+  <canvas id="fltc"></canvas>
+  <div class="flg">
+    <div class="eqb" data-f="f0"><div class="eqh"><b>시작 컷오프</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="20" max="20000" step="1" aria-label="시작 컷오프"><span>Hz</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="시작 컷오프"></div>
+    <div class="eqb" data-f="f1"><div class="eqh"><b>끝 컷오프</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="20" max="20000" step="1" aria-label="끝 컷오프"><span>Hz</span></div><input class="eqr" type="range" min="0" max="1000" step="1" aria-label="끝 컷오프"></div>
+    <div class="eqb" data-f="q"><div class="eqh"><b>레조넌스</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0.5" max="10" step="0.1" aria-label="레조넌스"><span></span></div><input class="eqr" type="range" min="0.5" max="10" step="0.1" aria-label="레조넌스"></div>
+    <div class="eqb" data-f="a"><div class="eqh"><b>움직이기 시작</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="움직이기 시작"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="움직이기 시작"></div>
+    <div class="eqb" data-f="b"><div class="eqh"><b>움직임 끝</b><span class="meta fk"></span></div><div class="eqv"><input class="eqn" type="number" min="0" max="100" step="1" aria-label="움직임 끝"><span>%</span></div><input class="eqr" type="range" min="0" max="100" step="1" aria-label="움직임 끝"></div>
+  </div>
+  <div class="row"><button id="flplay">미리 듣기</button><button id="flbyp" aria-pressed="false">필터 없이 비교</button><button id="flrm">필터 빼기</button></div>
+  <div class="act"><button id="flcancel">취소</button><button id="flok" class="pri">적용</button></div>
+</dialog>
+<dialog id="dfx" class="wide" aria-label="효과음 만들기">
+  <h3>효과음 만들기</h3>
+  <p class="sub">지금 프로젝트 BPM에 딱 맞는 길이로 만들어요. 라이저는 끝나는 순간이 드롭, 다운리프터는 드롭 첫 박에 놓으면 돼요.</p>
+  <div class="fxg" role="group" aria-label="종류"><button data-x="riser" aria-pressed="true"><b>라이저</b><span>드롭 전에 점점 차오르는 소리. 노이즈와 음이 함께 올라가요.</span></button><button data-x="down" aria-pressed="false"><b>다운리프터</b><span>드롭 직후 쿵 하고 가라앉는 소리. 필터가 닫히며 내려가요.</span></button><button data-x="up" aria-pressed="false"><b>업리프터</b><span>짧게 휙 올라가는 바람 소리. 음 없이 노이즈만.</span></button><button data-x="sweep" aria-pressed="false"><b>스윕</b><span>휙 지나가는 바람 소리. 올라갔다 내려오며 왼쪽에서 오른쪽으로.</span></button></div>
+  <div class="row tight"><span class="meta">길이</span><div class="seg" role="group" aria-label="길이" id="fxlen"><button data-l="1" aria-pressed="false">1마디</button><button data-l="2" aria-pressed="false">2마디</button><button data-l="4" aria-pressed="true">4마디</button><button data-l="8" aria-pressed="false">8마디</button></div><span id="fxinfo" class="meta"></span></div>
+  <canvas id="fxc"></canvas>
+  <div class="row"><button id="fxplay">미리 듣기</button></div>
+  <div class="act"><button id="fxcancel">취소</button><button id="fxadd">트랙에 놓기</button><button id="fxok" class="pri">라이브러리에 넣기</button></div>
+</dialog>
 <dialog id="dpit">
   <h3>피치 (음높이) <span id="pname" class="meta"></span></h3>
   <div class="abig"><span id="pval">0</span><span class="u">반음</span><span id="pinfo" class="meta"></span></div>
@@ -341,7 +375,7 @@ dialog{max-height:92dvh;overflow:auto}
 <script>
 {
 const ROW=76,RUL=28,BIN=256,PAL=['#4f8cff','#ff6b4a','#d9a21f','#b765e0','#1fb0a0','#e05a8a'];
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
 const ctx=new (window.AudioContext||window.webkitAudioContext)();
 const master=ctx.createGain();master.connect(ctx.destination);
 let nid=1;const uid=()=>nid++;
@@ -367,7 +401,7 @@ function peaks(b){const n=Math.ceil(b.length/BIN),mn=new Float32Array(n),mx=new 
 function wave(cg,s,off,pps,x0,x1,cx,y,h){const p=s.peaks,r=s.buf.sampleRate/BIN,m=y+h/2;
   for(let x=Math.floor(x0);x<x1;x++){const t=off+(x-cx)/pps;const i0=Math.floor(t*r),i1=Math.max(i0+1,Math.floor((t+1/pps)*r));if(i0>=p.n)break;if(i0<0)continue;let lo=1,hi=-1;
     for(let i=i0;i<i1&&i<p.n;i++){if(p.mn[i]<lo)lo=p.mn[i];if(p.mx[i]>hi)hi=p.mx[i]}cg.fillRect(x,m-hi*h/2,1,Math.max(1,(hi-lo)*h/2))}}
-function addSample(name,buf,bpm,o={}){if((o.pitch||eqOn(o.eq))&&o.src){const t={src:o.src,k:o.k||1,pitch:o.pitch||0,eq:o.eq};buf=render(t)}const s={id:uid(),name,buf,src:o.src||buf,k:o.k||1,pitch:(o.src&&o.pitch)||0,eq:(o.src&&eqOn(o.eq))?{...o.eq}:null,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
+function addSample(name,buf,bpm,o={}){if((o.pitch||eqOn(o.eq)||o.flt)&&o.src){const t={src:o.src,k:o.k||1,pitch:o.pitch||0,eq:o.eq,flt:o.flt};buf=render(t)}const s={id:uid(),name,buf,src:o.src||buf,k:o.k||1,pitch:(o.src&&o.pitch)||0,eq:(o.src&&eqOn(o.eq))?{...o.eq}:null,flt:(o.src&&o.flt)?{...o.flt}:null,bpm:bpm??detectBpm(buf),peaks:peaks(buf)};samples.set(s.id,s);renderLib();saveAudio(s);return s}
 
 function detectBpm(b,from=0){try{const r=analyzeBpm(b,from);if(r)return Math.round(r.bpm*10)/10}catch(e){}return detectBpmOld(b,from)}
 function detectBpmOld(b,from=0){const sr=b.sampleRate,hop=Math.round(sr/100),st=Math.floor(from*sr),len=Math.min(b.length-st,sr*60),nF=Math.floor(len/hop);if(nF<300)return null;
@@ -428,7 +462,19 @@ function resampleHQ(b,speed){const{a,R,t}=LZ,len=b.length,out=Math.max(1,Math.ro
 /* 원본에서 한 번에: 템포 배율 k + 피치(반음). 피치는 '늘이기 후 리샘플'로 길이는 그대로 */
 function renderPre(s){const k=s.k||1,p=Math.pow(2,(s.pitch||0)/12),src=s.src;if(Math.abs(p-1)<1e-6)return Math.abs(k-1)<1e-6?src:stretch(src,k);const kp=k*p;return resampleHQ(Math.abs(kp-1)<1e-6?src:stretch(src,kp),p)}
 /* 원본 → 템포·피치 → EQ 순서로 한 번에. EQ가 0/0/0이면 건너뛰어 원본과 똑같음 */
-function render(s){const pre=renderPre(s);s.pre=pre;return eqOn(s.eq)?eq3(pre,s.eq):pre}
+function render(s){const pre=renderPre(s);s.pre=pre;const e=eqOn(s.eq)?eq3(pre,s.eq):pre;s.preF=e;return s.flt?fsweep(e,s.flt):e}
+/* ---------- 필터 스윕: 시간에 따라 컷오프가 움직이는 필터 (로우/하이/밴드패스, 레조넌스) ---------- */
+function bqQ(type,f,Q,sr){const w=2*Math.PI*f/sr,c=Math.cos(w),al=Math.sin(w)/(2*Q),a0=1+al;const b=type==='lp'?[(1-c)/2,1-c,(1-c)/2]:type==='hp'?[(1+c)/2,-(1+c),(1+c)/2]:[al,0,-al];return[b[0]/a0,b[1]/a0,b[2]/a0,-2*c/a0,(1-al)/a0]}
+const fAt=(f,u)=>{const a=f.a,b=Math.max(f.b,a+1e-6);if(u<=a)return f.f0;if(u>=b)return f.f1;return f.f0*Math.pow(f.f1/f.f0,(u-a)/(b-a))};
+/* x: Float32Array, fr(u)->Hz, 32샘플마다 계수 갱신. 두 번 거쳐 24dB/옥타브 */
+function tvf(x,type,fr,Q,sr,poles=2){const n=x.length,y=new Float32Array(n),B=32,ny=sr*.45,st=[];for(let k=0;k<poles;k++)st.push([0,0,0,0]);
+  for(let i0=0;i0<n;i0+=B){const f=Math.max(20,Math.min(ny,fr((i0+B/2)/n))),q=poles>1?Math.max(.5,Math.sqrt(Q*Math.SQRT1_2)):Q,c=bqQ(type,f,q,sr),i1=Math.min(n,i0+B);
+    for(let i=i0;i<i1;i++){let v=x[i];for(const s of st){const o=c[0]*v+c[1]*s[0]+c[2]*s[1]-c[3]*s[2]-c[4]*s[3];s[1]=s[0];s[0]=v;s[3]=s[2];s[2]=o;v=o}y[i]=v}}return y}
+function fsweep(b,f){const sr=b.sampleRate,C=b.numberOfChannels,n=b.length,out=ctx.createBuffer(C,n,sr);let pk=0;const ys=[];
+  for(let c=0;c<C;c++){const y=tvf(b.getChannelData(c),f.t,u=>fAt(f,u),f.q||.71,sr,f.t==='bp'?1:2);ys.push(y);for(let i=0;i<n;i++){const v=Math.abs(y[i]);if(v>pk)pk=v}}
+  const g=pk>.99?.99/pk:1;for(let c=0;c<C;c++){const y=ys[c];if(g!==1)for(let i=0;i<n;i++)y[i]*=g;out.copyToChannel(y,c)}return out}
+const fHz=v=>v>=1000?(Math.round(v/100)/10)+'k':Math.round(v)+'';
+const fltTxt=f=>`${{lp:'LP',hp:'HP',bp:'BP'}[f.t]} ${fHz(f.f0)}→${fHz(f.f1)}`;
 /* ---------- DJ식 3밴드 EQ: 로우 ~300Hz · 미드 300~2000Hz · 하이 2000Hz~ ---------- */
 const EQ_X1=300,EQ_X2=2000,EQ_MIN=-30,EQ_MAX=12;
 const eqOn=e=>!!e&&['low','mid','high'].some(k=>Math.abs(e[k]||0)>1e-6);
@@ -652,7 +698,7 @@ let mixN=0;$('#bounce').onclick=()=>busy('믹스 만드는 중…',async()=>{con
 
 /* ---------- 샘플 선반 ---------- */
 function renderLib(){const LS=[...samples.values()].filter(s=>!s.kit);$('#nS').textContent=LS.length||'';const L=$('#cards');if(!LS.length){L.innerHTML='<p class="empty">아직 샘플이 없어요. <b>탭 소리 녹음</b>으로 다른 탭 영상의 소리를 담거나, 오디오·영상 파일을 이 창에 끌어다 놓으세요.</p>';return}
-  L.innerHTML=LS.map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}${eqOn(s.eq)?` · EQ ${['low','mid','high'].map((k,i)=>'LMH'[i]+(s.eq[k]<=EQ_MIN?'끔':(s.eq[k]>0?'+':'')+s.eq[k])).join(' ')}`:''}</div><div class="cb"><button data-a="mkpat" class="mk" title="이 소리를 채널 랙의 채널로 넣어요">♪ 채널로</button><button data-a="add">트랙에 추가</button><select class="more" aria-label="더 보기"><option value="">⋯ 편집</option><option value="fit">첫박·BPM 정리</option><option value="ana">BPM 분석</option><option value="pitch">피치</option><option value="eq">EQ 수정</option><option value="chop">초퍼</option><option value="rev">역재생본 만들기</option><option value="wav">WAV로 저장</option><option value="mp3">MP3로 저장</option><option value="del">삭제</option></select></div></div>`).join('');
+  L.innerHTML=LS.map(s=>`<div class="card" draggable="true" data-id="${s.id}" title="클릭해서 미리 듣기 · 끌어서 타임라인에 놓기"><canvas width="460" height="88"></canvas><input class="sn" value="${esc(s.name)}" aria-label="샘플 이름"><div class="meta">${s.buf.duration.toFixed(2)}초 · ${s.bpm?esc(s.bpm)+' BPM':'BPM 모름'} · ${(s.buf.sampleRate/1000).toFixed(1)}kHz ${s.buf.numberOfChannels>1?'스테레오':'모노'}${s.pitch?` · 피치 ${s.pitch>0?'+':''}${Math.round(s.pitch*100)/100}반음`:''}${eqOn(s.eq)?` · EQ ${['low','mid','high'].map((k,i)=>'LMH'[i]+(s.eq[k]<=EQ_MIN?'끔':(s.eq[k]>0?'+':'')+s.eq[k])).join(' ')}`:''}${s.flt?` · 필터 ${fltTxt(s.flt)}`:''}</div><div class="cb"><button data-a="mkpat" class="mk" title="이 소리를 채널 랙의 채널로 넣어요">♪ 채널로</button><button data-a="add">트랙에 추가</button><select class="more" aria-label="더 보기"><option value="">⋯ 편집</option><option value="fit">첫박·BPM 정리</option><option value="ana">BPM 분석</option><option value="pitch">피치</option><option value="eq">EQ 수정</option><option value="flt">필터 스윕</option><option value="chop">초퍼</option><option value="rev">역재생본 만들기</option><option value="wav">WAV로 저장</option><option value="mp3">MP3로 저장</option><option value="del">삭제</option></select></div></div>`).join('');
   const ink=css('--ink');L.querySelectorAll('.card').forEach(el=>{const s=samples.get(+el.dataset.id),c=el.querySelector('canvas'),cg=c.getContext('2d');cg.fillStyle=ink;cg.globalAlpha=.8;wave(cg,s,0,c.width/s.buf.duration,0,c.width,0,4,c.height-8)})}
 /* 카드 클릭 → 미리 듣기 (다시 클릭하면 정지) */
 let lp=null;
@@ -673,8 +719,9 @@ function cardAct(s,a){if(!s)return;libAuto(a);
   if(a==='ana')openAna(s);
   if(a==='pitch')openPitch(s);
   if(a==='eq')openEq(s);
+  if(a==='flt')openFlt(s);
   if(a==='chop')openChop(s);
-  if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1,pitch:s.pitch||0,eq:s.eq});toast(`"${ns.name}" 만들었어요`)}
+  if(a==='rev'){const ns=addSample(`${s.name} · 역재생`,reverseBuf(s.buf),s.bpm,{src:reverseBuf(s.src),k:s.k||1,pitch:s.pitch||0,eq:s.eq,flt:s.flt?{...s.flt,f0:s.flt.f1,f1:s.flt.f0,a:1-s.flt.b,b:1-s.flt.a}:null});toast(`"${ns.name}" 만들었어요`)}
   if(a==='wav')busy('WAV 만드는 중…',()=>dl(wav(s.buf),safe(s.name)+'.wav'));
   if(a==='mp3')busy('MP3로 변환 중…',async()=>dl(await mp3(s.buf),safe(s.name)+'.mp3'));
   if(a==='del'){if(S.clips.some(c=>c.sid===s.id)){push();S.clips=S.clips.filter(c=>c.sid!==s.id)}samples.delete(s.id);renderLib();restart();toast(`"${s.name}" 삭제함`)}}
@@ -738,7 +785,7 @@ $('#fok').onclick=()=>{const a=+$('#fsrc').value,b=+$('#fdst').value;if(!(a>0&&b
   busy(Math.abs(f-1)>1e-4&&mode==='ts'?'음정을 지키며 템포 맞추는 중…':'정리하는 중…',()=>{
     /* 항상 손대지 않은 원본(src)에서 출발: 자르기·뒤집기는 무손실로 원본에 적용하고, 늘이기는 누적 배율 K로 딱 한 번만 */
     const k0=s.k||1,K=k0*f;let base=rev?reverseBuf(s.src):s.src;if(crop&&(mk>0||!full))base=sliceBuf(base,mk/k0,full?null:end/k0);
-    let buf,o;if(mode==='ts'){buf=Math.abs(K-1)>1e-6?stretch(base,K):base;o={src:base,k:Math.abs(K-1)>1e-6?K:1,pitch:s.pitch||0,eq:s.eq}}else{buf=Math.abs(K-1)>1e-6?resample(base,K):base;o={}}
+    let buf,o;if(mode==='ts'){buf=Math.abs(K-1)>1e-6?stretch(base,K):base;o={src:base,k:Math.abs(K-1)>1e-6?K:1,pitch:s.pitch||0,eq:s.eq,flt:s.flt}}else{buf=Math.abs(K-1)>1e-6?resample(base,K):base;o={}}
     const ns=addSample(`${s.name}${rev?' · 역재생':''} · ${Math.round(b*10)/10}BPM`,buf,b,o);ns.first=crop?0:mk*f;renderLib();
     if(place){const bar=4*beat(),at=Math.floor(S.ph/bar+1e-6)*bar;addClip(ns.id,S.cur,at,true);toast(`"${ns.name}" → ${S.tracks[S.cur].name} ${Math.round(at/bar)+1}마디 첫박에 놓았어요`)}
     else toast(`"${ns.name}" 만들었어요`)})};
@@ -791,8 +838,89 @@ $('#eqplay').onclick=async()=>{if(eqLive)return eqStop();try{await ctx.resume()}
 $('#eqbyp').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);eqApplyLive();if(on&&!eqLive)$('#eqplay').click()};
 $('#eqcancel').onclick=()=>$('#deq').close();$('#deq').addEventListener('close',eqStop);
 $('#eqok').onclick=()=>{const s=EQS,v={...EQV};$('#deq').close();const same=JSON.stringify(eqOn(s.eq)?s.eq:null)===JSON.stringify(eqOn(v)?v:null);if(same)return;
-  busy('EQ 적용 중…',()=>{s.eq=eqOn(v)?v:null;const pre=s.pre||renderPre(s);s.pre=pre;s.buf=s.eq?eq3(pre,s.eq):pre;s.peaks=peaks(s.buf);renderLib();draw();restart();
+  busy('EQ 적용 중…',()=>{s.eq=eqOn(v)?v:null;const pre=s.pre||renderPre(s);s.pre=pre;const e=s.eq?eq3(pre,s.eq):pre;s.preF=e;s.buf=s.flt?fsweep(e,s.flt):e;s.peaks=peaks(s.buf);renderLib();draw();restart();
     toast(s.eq?`"${s.name}" EQ 적용 · 로우 ${v.low<=EQ_MIN?'끔':v.low+'dB'} · 미드 ${v.mid<=EQ_MIN?'끔':v.mid+'dB'} · 하이 ${v.high<=EQ_MIN?'끔':v.high+'dB'}`:`"${s.name}" EQ를 원래대로 돌렸어요`)})};
+
+/* ---------- 필터 스윕 창 ---------- */
+let FL=null,FLV=null,flLive=null,flT=0;
+const FL_PRE={open:{t:'lp',f0:150,f1:20000,q:1.5},close:{t:'lp',f0:20000,f1:150,q:1.5},hpup:{t:'hp',f0:20,f1:1200,q:1.2},hpdown:{t:'hp',f0:1200,f1:20,q:1.2},band:{t:'bp',f0:250,f1:6000,q:3}};
+const lg2v=f=>Math.round(1000*Math.log(f/20)/Math.log(1000)),v2lg=v=>Math.round(20*Math.pow(1000,v/1000));
+function flBase(s){if(s.preF)return s.preF;if(!s.flt)return s.buf;const pre=s.pre||(s.pre=renderPre(s));return s.preF=eqOn(s.eq)?eq3(pre,s.eq):pre}
+function flDesc(k,v){const t=FLV.t;if(k==='f0'||k==='f1'){if(t==='lp')return v>=18000?'다 열림':v<300?'거의 막힘 · 저음만':'';if(t==='hp')return v<=30?'다 열림':v>3000?'얇게 · 고음만':'';return v<400?'낮은 쪽':v>4000?'높은 쪽':'가운데'}
+  if(k==='a'||k==='b'){const s=FL.s,d=s.buf.duration*v/100;if(v<=0)return '맨 처음';if(v>=100)return '맨 끝';return s.bpm?`${(Math.round(d/(240/s.bpm)*10)/10)}마디째`:`${d.toFixed(2)}초`}return v<=1?'부드럽게':v<4?'약간 삐익':'강하게 삐익'}
+function flShow(){for(const el of $$('#dflt .eqb')){const k=el.dataset.f,v=k==='a'||k==='b'?Math.round(FLV[k]*100):FLV[k];el.querySelector('.eqn').value=v;el.querySelector('.eqr').value=k==='f0'||k==='f1'?lg2v(v):v;el.querySelector('.fk').textContent=flDesc(k,v)}
+  for(const b of $$('#dflt .seg button'))b.setAttribute('aria-pressed',b.dataset.t===FLV.t);flDraw();flKick()}
+function openFlt(s){FL={s,base:null};FLV=s.flt?{...s.flt}:{t:'lp',f0:150,f1:20000,a:0,b:1,q:1.5};$('#flname').textContent=s.name;$('#flbyp').setAttribute('aria-pressed','false');$('#flrm').hidden=!s.flt;$('#dflt').showModal();
+  busy('준비 중…',()=>{FL.base=flBase(s);flShow()})}
+function flSet(k,v){if(k==='f0'||k==='f1')FLV[k]=Math.max(20,Math.min(20000,Math.round(+v||20)));else if(k==='q')FLV.q=Math.max(.5,Math.min(10,Math.round((+v||.5)*10)/10));
+  else{const u=Math.max(0,Math.min(1,(+v||0)/100));FLV[k]=u;if(k==='a'&&FLV.b<=u)FLV.b=Math.min(1,u+.01);if(k==='b'&&FLV.a>=u)FLV.a=Math.max(0,u-.01)}flShow()}
+$('#dflt').addEventListener('input',e=>{const b=e.target.closest('.eqb');if(!b||!e.target.classList.contains('eqr'))return;const k=b.dataset.f;flSet(k,k==='f0'||k==='f1'?v2lg(+e.target.value):+e.target.value)});
+$('#dflt').addEventListener('change',e=>{const b=e.target.closest('.eqb');if(!b||!e.target.classList.contains('eqn'))return;flSet(b.dataset.f,e.target.value)});
+$('#dflt').addEventListener('keydown',e=>{if(e.target.classList.contains('eqn')&&e.key==='Enter'){e.preventDefault();e.target.dispatchEvent(new Event('change',{bubbles:true}))}});
+$('#dflt').addEventListener('click',e=>{const t=e.target.closest('.seg button[data-t]'),p=e.target.closest('button[data-p]');
+  if(t){const o=FLV.t;FLV.t=t.dataset.t;if(o!==FLV.t){const P=FLV.t==='lp'?FL_PRE.open:FLV.t==='hp'?FL_PRE.hpup:FL_PRE.band;Object.assign(FLV,{f0:P.f0,f1:P.f1,q:P.q})}flShow()}
+  if(p){Object.assign(FLV,FL_PRE[p.dataset.p]);flShow();if(!flLive)$('#flplay').click()}});
+function flCss(n){return getComputedStyle(document.body).getPropertyValue(n).trim()||'#888'}
+function flDraw(){const cv=$('#fltc'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const g=cv.getContext('2d');g.clearRect(0,0,W,H);const b=FL&&FL.base;if(!b)return;
+  if(!FL.wf||FL.wf.W!==W||FL.wf.b!==b){const n=b.length,x=b.getChannelData(0),x2=b.numberOfChannels>1?b.getChannelData(1):x,mx=new Float32Array(W);for(let c=0;c<W;c++){let m=0;const i0=Math.floor(c*n/W),i1=Math.floor((c+1)*n/W);for(let i=i0;i<i1;i+=2){const v=Math.abs(x[i]+x2[i])*.5;if(v>m)m=v}mx[c]=m}FL.wf={W,b,mx}}
+  const mx=FL.wf.mx,ink=flCss('--ink'),mute=flCss('--mute');g.fillStyle=mute;g.globalAlpha=.45;for(let c=0;c<W;c++){const h=Math.min(1,mx[c])*H*.46;g.fillRect(c,H/2-h,1,h*2||1)}g.globalAlpha=1;
+  const yOf=f=>H-(Math.log(f/20)/Math.log(1000))*(H-8)-4;g.beginPath();for(let c=0;c<=W;c+=2){const y=yOf(fAt(FLV,c/W));c?g.lineTo(c,y):g.moveTo(c,y)}
+  g.strokeStyle=ink;g.lineWidth=2*d;g.stroke();g.lineTo(W,FLV.t==='hp'?0:H);g.lineTo(0,FLV.t==='hp'?0:H);g.closePath();g.fillStyle=ink;g.globalAlpha=FLV.t==='bp'?0:.08;g.fill();g.globalAlpha=1;
+  g.fillStyle=mute;g.font=`${11*d}px "IBM Plex Sans KR",sans-serif`;for(const f of[100,1000,10000]){const y=yOf(f);g.fillRect(0,y,6*d,1);g.fillText(f>=1000?f/1000+'kHz':f+'Hz',8*d,y+4*d)}
+  if(flLive){const p=flPos()/b.duration;g.fillStyle=flCss('--acc');g.fillRect(Math.round(p*W),0,2*d,H)}}
+const flPos=()=>flLive?((ctx.currentTime-flLive.t0)+flLive.off)%flLive.buf.duration:0;
+function flStop(){if(!flLive)return;try{flLive.src.stop()}catch(e){}flLive=null;$('#flplay').textContent='미리 듣기';$('#flplay').classList.remove('live');flDraw()}
+function flPlay(buf,off=0){if(flLive){try{flLive.src.stop()}catch(e){}}const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(master);src.start(0,off);flLive={src,buf,t0:ctx.currentTime,off};
+  $('#flplay').textContent='정지';$('#flplay').classList.add('live');const tick=()=>{if(!flLive||flLive.src!==src)return;flDraw();requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+const flByp=()=>$('#flbyp').getAttribute('aria-pressed')==='true';
+function flRender(){const k=JSON.stringify(FLV);if(FL.rk!==k){FL.rb=fsweep(FL.base,FLV);FL.rk=k}return FL.rb}
+function flKick(){if(!flLive)return;clearTimeout(flT);flT=setTimeout(()=>{if(!flLive)return;const off=flPos();flPlay(flByp()?FL.base:flRender(),off)},120)}
+$('#flplay').onclick=async()=>{if(flLive)return flStop();if(!FL.base)return;try{await ctx.resume()}catch(e){}flPlay(flByp()?FL.base:flRender(),0)};
+$('#flbyp').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(!flLive)$('#flplay').click();else flPlay(on?FL.base:flRender(),flPos())};
+$('#flcancel').onclick=()=>$('#dflt').close();$('#dflt').addEventListener('close',()=>{flStop();clearTimeout(flT)});
+function flApply(v){const s=FL.s,base=FL.base;$('#dflt').close();busy('필터 적용 중…',()=>{s.flt=v;s.preF=base;s.buf=v?(FL.rk===JSON.stringify(v)?FL.rb:fsweep(base,v)):base;s.peaks=peaks(s.buf);renderLib();draw();restart();
+  toast(v?`"${s.name}" 필터 스윕 · ${fltTxt(v)}`:`"${s.name}" 필터를 뺐어요`)})}
+$('#flok').onclick=()=>{if(!FL.base)return;flApply({...FLV})};$('#flrm').onclick=()=>flApply(null);
+
+/* ---------- 효과음 만들기: 라이저 · 다운리프터 · 업리프터 · 스윕 (BPM 길이에 딱 맞게) ---------- */
+const FXN={riser:'라이저',down:'다운리프터',up:'업리프터',sweep:'스윕'},FXL={riser:4,down:2,up:2,sweep:2};
+let FX={k:'riser',bars:4,cache:null},fxLive=null;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function synthFx(kind,bars,bpm,sr){const T=bars*240/bpm,n=Math.round(T*sr),L=new Float32Array(n),R=new Float32Array(n),r=rng(kind.length*7919+bars),nz=()=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=r()*2-1;return a};
+  const u=i=>i/n,edge=(i,a=.004,z=.004)=>Math.min(1,i/(a*sr),(n-i)/(z*sr));
+  if(kind==='riser'){const cut=x=>300*Math.pow(14000/300,Math.pow(x,1.4)),nl=tvf(nz(),'lp',cut,3,sr),nr=tvf(nz(),'lp',cut,3,sr);
+    const tone=[new Float32Array(n),new Float32Array(n)],det=[[-.12,.03,.1],[-.09,-.02,.13]];
+    for(let ch=0;ch<2;ch++){const ph=[r(),r(),r()],z=tone[ch];for(let i=0;i<n;i++){const f0=196*Math.pow(2,2*u(i)*u(i));let s=0;for(let v=0;v<3;v++){const f=f0*Math.pow(2,det[ch][v]/12),dt=f/sr;let p=ph[v]+dt;p-=Math.floor(p);ph[v]=p;let y=2*p-1;
+      if(p<dt){const t=p/dt;y-=t+t-t*t-1}else if(p>1-dt){const t=(p-1)/dt;y-=t*t+t+t+1}s+=y}z[i]=s/3}tone[ch]=tvf(z,'lp',x=>cut(x)*.5,1,sr)}
+    for(let i=0;i<n;i++){const e=Math.pow(u(i),1.8)*edge(i,.01,.003);L[i]=(nl[i]*.6+tone[0][i]*.4)*e;R[i]=(nr[i]*.6+tone[1][i]*.4)*e}}
+  if(kind==='down'){const cut=x=>12000*Math.pow(150/12000,Math.pow(x,.6)),nl=tvf(nz(),'lp',cut,2,sr),nr=tvf(nz(),'lp',cut,2,sr);let ph=0;
+    for(let i=0;i<n;i++){const x=u(i),f=180*Math.pow(35/180,Math.pow(x,.5));ph+=2*Math.PI*f/sr;const boom=Math.sin(ph)*Math.pow(1-x,3)*.8,e=Math.pow(1-x,2.2)*edge(i,.003,.01);L[i]=nl[i]*.6*e+boom*edge(i,.003,.01);R[i]=nr[i]*.6*e+boom*edge(i,.003,.01)}}
+  if(kind==='up'){const cut=x=>400*Math.pow(9000/400,Math.pow(x,1.3)),nl=tvf(nz(),'bp',cut,1.2,sr,1),nr=tvf(nz(),'bp',cut,1.2,sr,1);
+    for(let i=0;i<n;i++){const x=u(i),e=Math.pow(x,1.3)*Math.min(1,(1-x)/.06)*edge(i);L[i]=nl[i]*e;R[i]=nr[i]*e}}
+  if(kind==='sweep'){const bell=x=>Math.sin(Math.PI*x),cut=x=>300*Math.pow(8000/300,Math.pow(bell(x),1.2)),nl=tvf(nz(),'bp',cut,1.5,sr,1),nr=tvf(nz(),'bp',cut,1.5,sr,1);
+    for(let i=0;i<n;i++){const x=u(i),e=Math.pow(bell(x),1.5)*edge(i),p=(.15+.7*x)*Math.PI/2,m=(nl[i]+nr[i])*.5;L[i]=(m*.7+nl[i]*.3)*Math.cos(p)*e*1.41;R[i]=(m*.7+nr[i]*.3)*Math.sin(p)*e*1.41}}
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const g=pk>0?.89/pk:1;for(let i=0;i<n;i++){L[i]*=g;R[i]*=g}
+  const b=ctx.createBuffer(2,n,sr);b.copyToChannel(L,0);b.copyToChannel(R,1);return b}
+function fxBuf(){const k=`${FX.k}|${FX.bars}|${S.bpm}|${ctx.sampleRate}`;if(!FX.cache||FX.cache.k!==k)FX.cache={k,b:synthFx(FX.k,FX.bars,S.bpm,ctx.sampleRate)};return FX.cache.b}
+function fxShow(){for(const b of $$('#dfx .fxg button'))b.setAttribute('aria-pressed',b.dataset.x===FX.k);for(const b of $$('#fxlen button'))b.setAttribute('aria-pressed',+b.dataset.l===FX.bars);
+  $('#fxinfo').textContent=`${(FX.bars*240/S.bpm).toFixed(2)}초 · ${fmtB(S.bpm)} BPM`;fxDraw()}
+function fxDraw(){const cv=$('#fxc'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.max(10,Math.round(r.width*d)),H=Math.max(10,Math.round(r.height*d));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const g=cv.getContext('2d');g.clearRect(0,0,W,H);const b=FX.cache&&FX.cache.k===`${FX.k}|${FX.bars}|${S.bpm}|${ctx.sampleRate}`?FX.cache.b:null;g.fillStyle=flCss('--line');for(let i=1;i<FX.bars;i++)g.fillRect(Math.round(i*W/FX.bars),0,1,H);if(!b)return;
+  const n=b.length,x=b.getChannelData(0),y=b.getChannelData(1);g.fillStyle=flCss('--ink');for(let c=0;c<W;c++){let m=0;for(let i=Math.floor(c*n/W),e=Math.floor((c+1)*n/W);i<e;i+=3)m=Math.max(m,Math.abs(x[i]),Math.abs(y[i]));const h=m*H*.46;g.fillRect(c,H/2-h,1,h*2||1)}
+  if(fxLive){const p=(ctx.currentTime-fxLive.t0)/b.duration;g.fillStyle=flCss('--acc');g.fillRect(Math.round(p*W),0,2*d,H)}}
+function fxStop(){if(!fxLive)return;try{fxLive.src.stop()}catch(e){}fxLive=null;$('#fxplay').textContent='미리 듣기';$('#fxplay').classList.remove('live');fxDraw()}
+async function openFx(){libAuto('fx');FX.cache=null;$('#dfx').showModal();await busy('효과음 만드는 중…',()=>{fxBuf()});fxShow()}
+$('#fxmake').onclick=openFx;
+$('#dfx').addEventListener('click',async e=>{const x=e.target.closest('.fxg button'),l=e.target.closest('#fxlen button');if(!x&&!l)return;const wasLive=!!fxLive;fxStop();
+  if(x&&x.dataset.x!==FX.k){FX.k=x.dataset.x;FX.bars=FXL[FX.k]}if(l)FX.bars=+l.dataset.l;fxShow();await busy('효과음 만드는 중…',()=>{fxBuf()});fxShow();if(wasLive||x)$('#fxplay').click()});
+$('#fxplay').onclick=async()=>{if(fxLive)return fxStop();try{await ctx.resume()}catch(e){}const b=fxBuf(),src=ctx.createBufferSource();src.buffer=b;src.connect(master);src.start();fxLive={src,t0:ctx.currentTime};
+  src.onended=()=>{if(fxLive&&fxLive.src===src)fxStop()};$('#fxplay').textContent='정지';$('#fxplay').classList.add('live');const tick=()=>{if(!fxLive||fxLive.src!==src)return;fxDraw();requestAnimationFrame(tick)};requestAnimationFrame(tick)};
+$('#fxcancel').onclick=()=>$('#dfx').close();$('#dfx').addEventListener('close',fxStop);
+function fxMake(){const b=fxBuf(),s=addSample(`${FXN[FX.k]} ${FX.bars}마디`,b,S.bpm);return s}
+$('#fxok').onclick=()=>{const s=fxMake();$('#dfx').close();setShelf('s');toast(`"${s.name}"을 라이브러리에 넣었어요`)};
+$('#fxadd').onclick=()=>{const s=fxMake(),T=s.buf.duration,end=FX.k==='riser'||FX.k==='up',st=end?Math.max(0,S.ph-T):S.ph;$('#dfx').close();addClip(s.id,S.cur,st,true);draw();
+  toast(end?(S.ph>=T?`"${s.name}" · 재생 위치(드롭)에서 끝나도록 놓았어요`:`"${s.name}" · 맨 앞에 놓았어요. 재생 위치를 드롭에 두고 놓으면 거기서 끝나요`):`"${s.name}" · 재생 위치에서 시작하도록 놓았어요`)};
 
 /* ---------- 피치 창 ---------- */
 let PS=null,pp=[];
@@ -842,7 +970,7 @@ $('#dchop').addEventListener('keydown',e=>{if(e.target.matches('input[type=range
 $('#cpads').addEventListener('pointerdown',e=>{const sv=e.target.closest('.psave');if(sv){e.preventDefault();e.stopPropagation();const i=+sv.dataset.save,ns=saveSlice(i);sv.textContent='저장됨';sv.classList.add('done');setTimeout(()=>{sv.textContent='저장';sv.classList.remove('done')},1400);toast(`"${ns.name}"을 샘플로 저장했어요`);return}
   const p=e.target.closest('.pad');if(p){e.preventDefault();chopPlay(+p.dataset.i)}});
 /* 조각 하나를 샘플로: 원본에서 잘라서 저장(나중에 템포·피치를 바꿔도 음질 그대로) */
-function saveSlice(i){const s=CH.s,k=s.k||1,a=CH.b[i],z=CH.b[i+1];return addSample(`${s.name} · 조각 ${CLAB[i]}`,sliceBuf(s.buf,a,z),s.bpm,{src:sliceBuf(s.src,a/k,z/k),k,pitch:s.pitch||0,eq:s.eq})}
+function saveSlice(i){const s=CH.s,k=s.k||1,a=CH.b[i],z=CH.b[i+1];if(s.flt)return addSample(`${s.name} · 조각 ${CLAB[i]}`,sliceBuf(s.buf,a,z),s.bpm);return addSample(`${s.name} · 조각 ${CLAB[i]}`,sliceBuf(s.buf,a,z),s.bpm,{src:sliceBuf(s.src,a/k,z/k),k,pitch:s.pitch||0,eq:s.eq})}
 $('#cn').oninput=e=>cSet(+e.target.value,CH.mode);
 $('#cEq').onclick=()=>cSet(CH.n,'eq');$('#cOn').onclick=()=>{cSet(CH.n,'on');if(CH.mode==='on'&&CH.b.length-1===CH.n)toast('소리가 세게 들어가는 지점으로 나눴어요')};
 for(const id of['#cchoke','#crec'])$(id).onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(id==='#crec'&&on)toast(`재생하면서 패드를 치면 "${S.tracks[S.cur].name}" 트랙에 박자에 맞춰 기록돼요`)};
@@ -1036,7 +1164,7 @@ async function makeBasicKit(){const sr=ctx.sampleRate,mk=async(len,fn)=>{const o
 /* ================= 선반: 샘플 / 패턴 / 키트 ================= */
 let shelf='s';const HINT={s:'카드 클릭: 미리 듣기 · 끌어서 플레이리스트에 놓으면 오디오 클립, 채널 랙에 놓으면 채널이 돼요. ♪ 채널로를 누르면 그 소리로 바로 찍을 수 있어요.',p:'패턴 클릭: 한 번 듣기 · 끌어서 플레이리스트에 놓기. 같은 패턴을 여러 번 놓으면 하나만 고쳐도 모두 바뀌어요.',k:'키트 소리는 클릭하면 들리고, ♪ 채널 랙에 모두 추가를 누르면 한 줄씩 채널이 돼요.'};
 function setShelf(k){shelf=k;for(const[t,id]of[['s','#tabS'],['p','#tabP'],['k','#tabK']])$(id).setAttribute('aria-pressed',k===t);$('#cards').hidden=k!=='s';$('#pcards').hidden=k!=='p';$('#kcards').hidden=k!=='k';
-  $('#bounce').hidden=k!=='s';$('#rec').hidden=k!=='s';$('#filelbl').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#kitload').hidden=k!=='k';$('#kitload2').hidden=k!=='k';$('#libhint').textContent=HINT[k];if(k==='p')renderPats();if(k==='k')renderKits()}
+  $('#bounce').hidden=k!=='s';$('#rec').hidden=k!=='s';$('#filelbl').hidden=k!=='s';$('#fxmake').hidden=k!=='s';$('#newpat2').hidden=k!=='p';$('#kitload').hidden=k!=='k';$('#kitload2').hidden=k!=='k';$('#libhint').textContent=HINT[k];if(k==='p')renderPats();if(k==='k')renderKits()}
 $('#tabS').onclick=()=>setShelf('s');$('#tabP').onclick=()=>setShelf('p');$('#tabK').onclick=()=>setShelf('k');$('#newpat2').onclick=newPatternUI;
 /* 샘플 카드 ♪ 버튼: 채널 랙에 채널로 → 음 있는 소리면 피아노롤까지 */
 function makePatFromSample(s){push();const c=chanForSample(s,true);if(!curPat())newPat();renderPatSel();renderPats();openRack();if(!c.shot)openPR(S.curPat,c.id);chHit(c);
@@ -1201,7 +1329,7 @@ const drawerMode=()=>matchMedia('(max-width:1024px)').matches;
 const libOpen=o=>document.body.classList.toggle('libopen',o);
 $('#wLib').onclick=()=>libOpen(!document.body.classList.contains('libopen'));$('#libx').onclick=()=>libOpen(false);$('#libbg').onclick=()=>libOpen(false);
 /* 서랍에서 무언가를 '쓰는' 버튼을 누르면 결과가 보이게 서랍을 닫음 */
-function libAuto(a){if(drawerMode()&&['mkpat','add','fit','ana','pitch','eq','chop','put','edit','kall'].includes(a))libOpen(false)}
+function libAuto(a){if(drawerMode()&&['mkpat','add','fit','ana','pitch','eq','flt','fx','chop','put','edit','kall'].includes(a))libOpen(false)}
 document.querySelector('.lib').addEventListener('click',e=>{const b=e.target.closest('#pcards button[data-a],#kcards button[data-a]');if(b)libAuto(b.dataset.a)});
 $('#undoB').onclick=()=>undo();$('#redoB').onclick=()=>redo();
 $('#clipbar').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const a=b.dataset.c;
@@ -1304,7 +1432,7 @@ const savedIds=new Set();let lastSaved='',booted=false;
 const setSaved=m=>{$('#saved').textContent=m};
 async function saveAudio(s){try{const b=s.src||s.buf,ch=[];for(let i=0;i<b.numberOfChannels;i++)ch.push(b.getChannelData(i));await idb('audio','readwrite',st=>st.put({sr:b.sampleRate,ch},s.id));savedIds.add(s.id)}catch(e){setSaved('저장 공간이 부족해 일부 소리를 저장하지 못했어요')}}
 const proj=()=>JSON.stringify({v:1,bpm:S.bpm,snap:S.snap,metro:S.metro,pps:S.pps,sx:S.sx,ph:S.playing?cur():S.ph,cur:S.cur,tracks:S.tracks,clips:S.clips,pats:S.pats,kits:S.kits,ch:S.ch,curPat:S.curPat,song:!!S.song,nid,recN,mixN,
-  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0,eq:eqOn(s.eq)?s.eq:null,chop:s.chop||null,kit:s.kit||null,root:s.root??null,shot:s.shot??null,vol:s.vol??null}))});
+  samples:[...samples.values()].map(s=>({id:s.id,name:s.name,bpm:s.bpm,first:s.first||0,k:s.k||1,pitch:s.pitch||0,eq:eqOn(s.eq)?s.eq:null,flt:s.flt||null,chop:s.chop||null,kit:s.kit||null,root:s.root??null,shot:s.shot??null,vol:s.vol??null}))});
 async function save(){if(!booted)return;const j=proj();if(j===lastSaved)return;
   try{await idb('kv','readwrite',st=>st.put(j,'project'));for(const id of[...savedIds])if(!samples.has(id)){await idb('audio','readwrite',st=>st.delete(id));savedIds.delete(id)}
     lastSaved=j;const d=new Date();setSaved(`자동 저장됨 · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){setSaved('자동 저장 실패: 브라우저 저장 공간을 확인해 주세요')}}
@@ -1312,7 +1440,7 @@ setInterval(save,1500);addEventListener('pagehide',save);document.addEventListen
 $('#reset').onclick=async()=>{if(!confirm('지금 작업과 샘플을 모두 지우고 새로 시작할까요? 되돌릴 수 없어요.'))return;booted=false;stop();try{await idb('kv','readwrite',st=>st.clear());await idb('audio','readwrite',st=>st.clear())}catch(e){}location.reload()};
 async function restore(){const j=await idb('kv','readonly',st=>st.get('project'));if(!j)return false;const P=JSON.parse(j);
   for(const m of P.samples){const a=await idb('audio','readonly',st=>st.get(m.id));if(!a||!a.ch.length)continue;const b=ctx.createBuffer(a.ch.length,a.ch[0].length,a.sr);a.ch.forEach((d,i)=>b.copyToChannel(d,i));
-    const so={vol:m.vol??undefined,root:m.root??undefined,shot:m.shot??undefined,kit:m.kit||null,chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.eq=m.eq||null;so.buf=(Math.abs(so.k-1)>1e-6||so.pitch||eqOn(so.eq))?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
+    const so={vol:m.vol??undefined,root:m.root??undefined,shot:m.shot??undefined,kit:m.kit||null,chop:m.chop||null,id:m.id,name:m.name,bpm:m.bpm,first:m.first,src:b,k:m.k||1,pitch:m.pitch||0};so.eq=m.eq||null;so.flt=m.flt||null;so.buf=(Math.abs(so.k-1)>1e-6||so.pitch||eqOn(so.eq)||so.flt)?render(so):b;so.peaks=peaks(so.buf);samples.set(m.id,so);savedIds.add(m.id)}
   Object.assign(S,{bpm:P.bpm,snap:P.snap,metro:P.metro,pps:P.pps,sx:P.sx,ph:P.ph,cur:Math.max(0,Math.min(P.cur,P.tracks.length-1)),tracks:P.tracks,pats:P.pats||{},kits:P.kits||{},ch:P.ch||[],curPat:P.curPat??null,song:P.song??true,clips:P.clips.filter(c=>c.pid!=null?!!(P.pats||{})[c.pid]:samples.has(c.sid))});
   nid=Math.max(P.nid,nid);recN=P.recN||0;mixN=P.mixN||0;
   $('#bpm').value=S.bpm;$('#snap').classList.toggle('on',S.snap);$('#snap').setAttribute('aria-pressed',S.snap);$('#metro').classList.toggle('on',S.metro);$('#metro').setAttribute('aria-pressed',S.metro);
