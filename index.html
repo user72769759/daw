@@ -120,6 +120,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .kp{height:28px;font-size:12px;padding:0 8px;max-width:170px;overflow:hidden;text-overflow:ellipsis}.kp.hit{background:var(--acc);border-color:var(--acc);color:#fff}
 .mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:128px}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
 .chop.front{z-index:7}.chop.back{z-index:6;box-shadow:0 10px 30px #0004}.chop.back .wh,.chop.back .ch-h{opacity:.7}
+.barsin{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--btn);overflow:hidden}.barsin button{border:0;border-radius:0;height:34px;min-width:30px;padding:0 8px;background:none}.prsx{width:100%;margin:6px 0 0}.barsin button{font-size:16px}.barsin input{width:54px;height:34px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:center;font-weight:600;background:none;-moz-appearance:textfield}.barsin input::-webkit-inner-spin-button{display:none}.barsin>span{padding:0 10px 0 6px;color:var(--mute);font-size:13px}
 .rack{inset:64px auto auto 210px;width:min(1040px,calc(100vw - 220px));max-height:62vh;margin:0}
 .wh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;cursor:move;padding:0 40px 10px 0;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative}.wh>b{font-size:16px}.wh #rclose{position:absolute;top:0;right:0}
 .pr .ch-h{cursor:move}
@@ -387,15 +388,16 @@ dialog{max-height:92dvh;overflow:auto}
       <div class="ic"><div class="row tight"><label class="f">채널 <select id="prch"></select></label><label class="f">소리 <select id="prinst"></select></label><button id="prsyn" hidden>신스 설정</button></div>
         <div class="row tight" id="prsamp"><label class="f">기준음 <select id="prroot" title="이 샘플의 원래 음높이. 이 건반에서 원래 소리가 나요"></select></label>
           <div class="seg"><button id="prPitch" aria-pressed="true" title="건반 높이에 따라 음높이가 바뀌어요">음높이 따라</button><button id="prShot" aria-pressed="false" title="어느 건반이든 원래 소리 그대로, 끝까지 울려요 (드럼용)">원샷</button></div></div></div></div>
+    <label class="f">길이 <span class="barsin"><button data-bd="-1" aria-label="한 마디 줄이기">−</button><input id="prbars" type="number" min="1" max="128" step="1" inputmode="numeric" aria-label="패턴 길이(마디)"><button data-bd="1" aria-label="한 마디 늘리기">+</button><span>마디</span></span></label>
     <label class="f">격자 <select id="prsnap"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option><option value="0">자유</option></select></label>
     <button id="prclear">이 채널 음표 지우기</button>
   </div>
-  <div class="prw"><canvas id="prcv"></canvas></div>
+  <div class="prw"><canvas id="prcv"></canvas></div><input id="prsx" class="prsx" type="range" min="0" max="0" step="0.25" value="0" aria-label="피아노롤 가로 이동" hidden>
   <p class="sub">빈 칸을 클릭하면 음표가 생겨요. 끌면 옮겨지고, 오른쪽 끝을 끌면 길이가, 맨 아래 막대를 끌면 세기가 바뀌어요. 더블클릭하면 지워지고, ⌘(Ctrl)를 누른 채 끌면 여러 개를 고를 수 있어요. 흐린 음표는 같은 패턴의 다른 채널이에요.</p>
 </dialog>
 <dialog id="drack" class="chop win rack" aria-label="채널 랙">
   <div class="wh"><b>채널 랙</b><select id="rpat" aria-label="편집할 패턴"></select><button id="rpnew" title="새 패턴">+ 새 패턴</button><button id="rpdup" title="이 패턴 복제">복제</button>
-    <label class="f">길이 <select id="rbars"><option value="1">1마디</option><option value="2">2마디</option><option value="4">4마디</option></select></label>
+    <label class="f">길이 <span class="barsin"><button data-bd="-1" aria-label="한 마디 줄이기">−</button><input id="rbars" type="number" min="1" max="128" step="1" inputmode="numeric" aria-label="패턴 길이(마디)"><button data-bd="1" aria-label="한 마디 늘리기">+</button><span>마디</span></span></label>
     <label class="f">스윙 <input id="rsw" type="range" min="50" max="75" step="1" value="50" style="width:90px"><span id="rswv" class="meta" style="min-width:2.6em">없음</span></label>
     <button id="rput" class="pri" title="선택한 트랙에 이 패턴을 놓아요">플레이리스트에 놓기</button><button id="rclose" class="tb x" aria-label="닫기" title="닫기">×</button></div>
   <div id="rgrid"></div>
@@ -1181,14 +1183,19 @@ function songPatPos(pid){if(!S.playing)return null;pid=pid??S.curPat;const t=cur
 
 /* ---------- 패턴 선택 (툴바 + 채널 랙) ---------- */
 function renderPatSel(){const ps=Object.values(S.pats),o=ps.map(P=>`<option value="${P.id}">${esc(P.name)}</option>`).join('')||'<option value="">패턴 없음</option>';for(const id of['#tpat','#rpat']){const s=$(id);s.innerHTML=o;if(S.curPat!=null)s.value=S.curPat}if(typeof bgKey!=='undefined'){bgKey='';requestAnimationFrame(()=>draw())}
-  const P=curPat();if(P){$('#rbars').value=String(Math.min(4,P.bars));const sw=Math.round((P.swing||.5)*100);$('#rsw').value=sw;$('#rswv').textContent=sw===50?'없음':sw+'%'}}
+  const P=curPat();if(P){$('#rbars').value=P.bars;const sw=Math.round((P.swing||.5)*100);$('#rsw').value=sw;$('#rswv').textContent=sw===50?'없음':sw+'%'}}
 function selectPat(id){if(!S.pats[id])return;S.curPat=id;if(PL){const t=ctx.currentTime;PL.t0=t;PL.until=t}renderPatSel();renderRack();if(PR){PR.pid=id;PR.sel=new Set();drawPR()}}
 $('#tpat').onchange=e=>selectPat(+e.target.value);$('#rpat').onchange=e=>selectPat(+e.target.value);
 function newPatternUI(){push();const P=newPat();renderPatSel();renderRack();renderPats();openRack();toast(`"${P.name}"를 만들었어요. 스텝을 눌러 찍어 보세요`);return P}
 $('#rpnew').onclick=newPatternUI;
 $('#rpdup').onclick=()=>{const P=curPat();if(!P)return;push();const Q=JSON.parse(JSON.stringify(P));Q.id=uid();Q.name=P.name+' 복사';Q.notes.forEach(n=>n.id=uid());S.pats[Q.id]=Q;S.curPat=Q.id;renderPatSel();renderRack();renderPats();toast(`"${Q.name}" (따로 고쳐져요)`)};
-$('#rbars').onchange=e=>{const P=curPat();if(!P)return;push();const old=patSec(P);P.bars=+e.target.value;const nw=patSec(P);for(const c of S.clips)if(c.pid===P.id&&c.offset<1e-6&&Math.abs(c.len-old)<1e-3)c.len=nw;else if(c.pid===P.id)c.len=Math.min(c.len,nw-c.offset);
-  P.notes=P.notes.filter(n=>n.s<P.bars*4);for(const n of P.notes)n.l=Math.min(n.l,P.bars*4-n.s);if(PL){PL.t0=PL.until=ctx.currentTime}renderRack();if(PR)drawPR();draw();patsDirty();if(S.playing)restart()};
+/* 패턴 길이(마디): 숫자 입력·± 버튼, 채널 랙과 피아노롤 공용. 줄이면 넘친 음표는 잘라냄 */
+function setBars(P,n,noPush){n=Math.max(1,Math.min(128,Math.round(+n||1)));if(!P||n===P.bars){barsUI();return}if(!noPush)push();applyBars(P,n)}
+function barsUI(){const P=PR?prP():curPat();for(const[id,Q]of[['#rbars',curPat()],['#prbars',PR?prP():null]])if(Q&&document.activeElement!==$(id))$(id).value=Q.bars}
+for(const id of['#rbars','#prbars']){const inp=$(id),P=()=>id==='#prbars'&&PR?prP():curPat();inp.addEventListener('change',()=>setBars(P(),inp.value));inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}});
+  inp.addEventListener('blur',()=>barsUI());inp.parentElement.addEventListener('click',e=>{const b=e.target.closest('button[data-bd]');if(b&&P())setBars(P(),P().bars+ +b.dataset.bd)})}
+function applyBars(P,n){const old=patSec(P);P.bars=n;const nw=patSec(P);for(const c of S.clips)if(c.pid===P.id&&c.offset<1e-6&&Math.abs(c.len-old)<1e-3)c.len=nw;else if(c.pid===P.id)c.len=Math.min(c.len,nw-c.offset);
+  P.notes=P.notes.filter(n=>n.s<P.bars*4);for(const n of P.notes)n.l=Math.min(n.l,P.bars*4-n.s);if(PL){PL.t0=PL.until=ctx.currentTime}renderRack();if(PR)drawPR();barsUI();draw();patsDirty();if(S.playing)restart()}
 $('#rsw').oninput=e=>{const P=curPat();if(!P)return;const v=+e.target.value;P.swing=v/100;$('#rswv').textContent=v===50?'없음':v+'%'};
 $('#rsw').onchange=()=>{draw();if(S.playing)restart()};
 $('#mPat').onclick=()=>setPlayMode(false);$('#mSong').onclick=()=>setPlayMode(true);
@@ -1390,13 +1397,14 @@ function openPR(pid,cid){if($('#dchop').open)$('#dchop').close();let P=S.pats[pi
   $('#prroot').innerHTML=[...Array(73).keys()].map(i=>`<option value="${i+24}">${nName(i+24)}</option>`).reverse().join('');prInstUI();const d=$('#dpr');if(!d.open)d.show();front(d);$('#wPR').classList.add('on');requestAnimationFrame(()=>drawPR())}
 $('#wPR').onclick=()=>{const d=$('#dpr');if(d.open&&isFront(d))d.close();else if(d.open)front(d);else openPR(S.curPat,PR?PR.ch:null)};
 const prSnap=()=>+$('#prsnap').value||0,prQ=(b,fl)=>{const q=prSnap();if(!q)return Math.max(0,b);return Math.max(0,(fl?Math.floor:Math.round)(b/q+1e-6)*q)};
-function drawPR(){const P=prP(),C=prC();if(!P||!C||!prc.clientWidth)return;$('#prname').textContent=P.name;const W=prc.clientWidth,H=prc.clientHeight,beats=P.bars*4,d=devicePixelRatio||1;if(!PR.zoom)PR.pxb=Math.max(8,(W-KW)/beats);
+function drawPR(){const P=prP(),C=prC();if(!P||!C||!prc.clientWidth)return;barsUI();$('#prname').textContent=P.name;const W=prc.clientWidth,H=prc.clientHeight,beats=P.bars*4,d=devicePixelRatio||1;if(!PR.zoom)PR.pxb=Math.max(8,(W-KW)/(Math.min(beats,32)+4));{const vis=(W-KW)/PR.pxb,mx=Math.max(0,beats+4-vis),sb=$('#prsx');PR.sx=Math.min(PR.sx,mx);sb.hidden=mx<=0;sb.max=mx;if(document.activeElement!==sb)sb.value=PR.sx}
   if(prc.width!==Math.round(W*d)||prc.height!==Math.round(H*d)){prc.width=Math.round(W*d);prc.height=Math.round(H*d)}
   const g3=pg2;g3.setTransform(d,0,0,d,0,0);const gh=H-VL,X=b=>KW+(b-PR.sx)*PR.pxb,rows=Math.ceil(gh/RH)+1,lane=css('--lane'),lane2=css('--lane2'),ln=css('--line'),ink=css('--ink'),mu=css('--mute'),acc=css('--acc'),tc=C.color,sm=instSample(C),root=C.root??60;
   g3.fillStyle=lane;g3.fillRect(0,0,W,H);g3.save();g3.beginPath();g3.rect(0,0,W,gh);g3.clip();
   for(let r=0;r<rows;r++){const p=PR.top-r;if(p<LOP)break;const y=r*RH,blk=[1,3,6,8,10].includes(p%12);g3.fillStyle=blk?lane2:lane;g3.fillRect(KW,y,W,RH);if(p%12===0){g3.fillStyle=ln;g3.fillRect(KW,y+RH-1,W,1)}if(sm&&!C.shot&&p===root){g3.fillStyle=tc;g3.globalAlpha=.12;g3.fillRect(KW,y,W,RH);g3.globalAlpha=1}}
-  const q=prSnap()||.25;for(let b=Math.floor(PR.sx/q)*q;X(b)<W;b+=q){if(b>beats+1e-6)break;const x=Math.round(X(b));if(x<KW)continue;const bar=Math.abs(b%4)<1e-6,bt=Math.abs(b%1)<1e-6;g3.fillStyle=ln;g3.globalAlpha=bar?1:bt?.6:.25;g3.fillRect(x,0,bar?2:1,H)}g3.globalAlpha=1;
-  const ex=X(beats);if(ex<W){g3.fillStyle=ink;g3.globalAlpha=.08;g3.fillRect(ex,0,W-ex,H);g3.globalAlpha=1}
+  const q=prSnap()||.25;for(let b=Math.floor(PR.sx/q)*q;X(b)<W;b+=q){if(b>beats+4+1e-6)break;const x=Math.round(X(b));if(x<KW)continue;const bar=Math.abs(b%4)<1e-6,bt=Math.abs(b%1)<1e-6;g3.fillStyle=ln;g3.globalAlpha=bar?1:bt?.6:.25;g3.fillRect(x,0,bar?2:1,H)}g3.globalAlpha=1;
+  const ex=X(beats);if(ex<W){g3.fillStyle=ink;g3.globalAlpha=.08;g3.fillRect(ex,0,W-ex,H);g3.globalAlpha=1;g3.fillStyle=mu;g3.font='12px "IBM Plex Sans KR",sans-serif';g3.textBaseline='top';if(ex+8<W)g3.fillText('여기 찍으면 마디가 늘어나요',ex+8,6)}
+  g3.fillStyle=mu;g3.font='11px "IBM Plex Sans KR",sans-serif';g3.textBaseline='top';for(let m=Math.floor(PR.sx/4);m<=P.bars;m++){const x=X(m*4);if(x>=KW-1&&x<W-20&&m<P.bars&&!(ex<W&&x>ex-1))g3.fillText(String(m+1),x+4,gh-16)}
   /* 다른 채널 음표는 흐리게(고스트) */
   for(const n of P.notes){if(n.ch===PR.ch)continue;const r=PR.top-n.p;if(r<0||r>rows)continue;const ch=chan(n.ch);g3.fillStyle=ch?ch.color:mu;g3.globalAlpha=.18;g3.fillRect(Math.max(KW,X(n.s)),r*RH+3,Math.max(3,n.l*PR.pxb-1),RH-6)}g3.globalAlpha=1;
   g3.font='11px "IBM Plex Sans KR",sans-serif';g3.textBaseline='middle';
@@ -1421,7 +1429,7 @@ prc.addEventListener('pointerdown',e=>{if(!PR)return;const pt=prPt(e),P=prP();pr
   if(e.button===2){if(h){push();P.notes=P.notes.filter(n=>n!==h.n);PR.sel.delete(h.n.id);prChanged()}return}
   if(!h&&(e.metaKey||e.ctrlKey)){PR.drag={mode:'box',base:e.shiftKey?new Set(PR.sel):new Set()};PR.box={x0:pt.x,y0:pt.y,x1:pt.x,y1:pt.y};return}
   push();let n;if(h){n=h.n;if(e.shiftKey){PR.sel.has(n.id)?PR.sel.delete(n.id):PR.sel.add(n.id)}else if(!PR.sel.has(n.id))PR.sel=new Set([n.id])}
-  else{if(pt.b>P.bars*4){U.pop();PR.sel=new Set();drawPR();return}n={id:uid(),ch:PR.ch,p:pt.p,s:prQ(pt.b,true),l:PR.len,v:.8};if(n.s+n.l>P.bars*4)n.l=Math.max(prSnap()||.125,P.bars*4-n.s);P.notes.push(n);PR.sel=new Set([n.id]);PR.made=true}
+  else{if(pt.b>P.bars*4){if(pt.b>P.bars*4+4||P.bars>=128){U.pop();PR.sel=new Set();drawPR();return}applyBars(P,Math.min(128,Math.ceil((pt.b+1e-6)/4)))}n={id:uid(),ch:PR.ch,p:pt.p,s:prQ(pt.b,true),l:PR.len,v:.8};if(n.s+n.l>P.bars*4)n.l=Math.max(prSnap()||.125,P.bars*4-n.s);P.notes.push(n);PR.sel=new Set([n.id]);PR.made=true}
   prSound(n.p,Math.min(.6,n.l*beat()));const grp=myNotes().filter(x=>PR.sel.has(x.id)).map(x=>({x,s:x.s,p:x.p}));PR.drag={mode:h&&h.edge?'len':'move',n,b0:pt.b,p0:pt.p,l0:n.l,s0:n.s,grp,moved:!h};drawPR()});
 function prVel(pt){const n=prVelNote(pt);if(!n)return;const v=Math.max(.05,Math.min(1,(GH()+VL-4-pt.y)/(VL-12))),L=PR.sel.has(n.id)&&PR.sel.size>1?myNotes().filter(x=>PR.sel.has(x.id)):[n];for(const x of L)x.v=Math.round(v*100)/100;PR.drag.moved=true;drawPR()}
 prc.addEventListener('pointermove',e=>{if(!PR)return;const pt=prPt(e),D=PR.drag;
@@ -1457,6 +1465,7 @@ $('#prroot').onchange=e=>{const c=prC();if(!c)return;push();c.root=+e.target.val
 $('#prPitch').onclick=()=>{const c=prC();if(!c||!c.shot)return;push();c.shot=false;prInstUI();drawPR()};$('#prShot').onclick=()=>{const c=prC();if(!c||c.shot)return;push();c.shot=true;prInstUI();drawPR()};
 $('#prsnap').onchange=()=>drawPR();
 $('#prclear').onclick=()=>{const P=prP();if(!P||!myNotes().length)return;push();P.notes=P.notes.filter(n=>n.ch!==PR.ch);PR.sel=new Set();prChanged();toast('이 채널의 음표를 지웠어요 (⌘Z로 되돌리기)')};
+$('#prsx').addEventListener('input',e=>{if(!PR)return;PR.sx=+e.target.value;drawPR()});
 $('#prclose').onclick=()=>$('#dpr').close();$('#dpr').addEventListener('close',()=>{PR=null;$('#wPR').classList.remove('on')});
 new ResizeObserver(()=>drawPR()).observe(prc);
 setShelf('s');
