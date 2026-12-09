@@ -119,6 +119,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .kg{display:grid;gap:6px;max-height:190px;overflow:auto;padding-right:4px}.kgrp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.kgrp .meta{min-width:52px}
 .kp{height:28px;font-size:12px;padding:0 8px;max-width:170px;overflow:hidden;text-overflow:ellipsis}.kp.hit{background:var(--acc);border-color:var(--acc);color:#fff}
 .mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:128px}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
+.chop.front{z-index:7}.chop.back{z-index:6;box-shadow:0 10px 30px #0004}.chop.back .wh,.chop.back .ch-h{opacity:.7}
 .rack{inset:64px auto auto 210px;width:min(1040px,calc(100vw - 220px));max-height:62vh;margin:0}
 .wh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;cursor:move;padding:0 40px 10px 0;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative}.wh>b{font-size:16px}.wh #rclose{position:absolute;top:0;right:0}
 .pr .ch-h{cursor:move}
@@ -1017,7 +1018,7 @@ function chopBounds(s,n,mode){const d=s.buf.duration;if(mode==='on'){const on=on
   return[...Array(n).keys()].map(i=>i*d/n).concat(d)}
 function openChop(s){if($('#dpr').open)$('#dpr').close();const c=s.chop&&s.chop.b&&s.chop.b[s.chop.b.length-1]<=s.buf.duration+1e-3?s.chop:{n:8,mode:'eq',b:chopBounds(s,8,'eq')};
   CH={s,n:c.n,mode:c.mode,b:c.b.slice(),drag:null,lit:new Map()};s.chop={n:CH.n,mode:CH.mode,b:CH.b};$('#cname').textContent=s.name;$('#cn').value=CH.n;$('#cnv').textContent=CH.n;cSeg();
-  const d=$('#dchop');if(!d.open)d.show();renderPads()}
+  const d=$('#dchop');if(!d.open)d.show();front(d);renderPads()}
 function cSeg(){$('#cEq').setAttribute('aria-pressed',CH.mode==='eq');$('#cOn').setAttribute('aria-pressed',CH.mode==='on')}
 function cSet(n,mode){CH.n=n;CH.mode=mode;CH.b=chopBounds(CH.s,n,mode);CH.s.chop={n,mode,b:CH.b};$('#cnv').textContent=n;cSeg();renderPads()}
 function renderPads(){const s=CH.s,L=$('#cpads');L.innerHTML=[...Array(CH.n).keys()].map(i=>`<div class="pad" data-i="${i}" role="button" aria-label="조각 ${i+1}"><b>${CLAB[i]}</b><button class="psave" data-save="${i}" title="이 조각만 샘플로 저장">저장</button><canvas width="200" height="60"></canvas><small>${(CH.b[i+1]-CH.b[i]).toFixed(2)}초</small></div>`).join('');
@@ -1214,8 +1215,14 @@ function draggable(dlg,handle){handle.addEventListener('pointerdown',e=>{if(e.ta
 draggable($('#drack'),$('#drack .wh'));draggable($('#dpr'),$('#dpr .ch-h'));
 
 /* ================= 채널 랙 ================= */
-function openRack(){if($('#dchop').open)$('#dchop').close();renderPatSel();renderRack();const d=$('#drack');if(!d.open){if(!d.style.left)d.style.top=Math.round($('.bar').getBoundingClientRect().bottom+8)+'px';d.show()}$('#wRack').classList.add('on')}
-$('#wRack').onclick=()=>{const d=$('#drack');if(d.open)d.close();else openRack()};
+function openRack(){if($('#dchop').open)$('#dchop').close();renderPatSel();renderRack();const d=$('#drack');if(!d.open){if(!d.style.left)d.style.top=Math.round($('.bar').getBoundingClientRect().bottom+8)+'px';d.show()}front(d);$('#wRack').classList.add('on')}
+/* 떠 있는 창(채널 랙·피아노롤·초퍼): 누르거나 상단 버튼을 누른 창이 맨 앞으로 */
+const WINS=['#drack','#dpr','#dchop'];
+const isFront=d=>d.classList.contains('front')||WINS.filter(s=>$(s).open).length<2;
+function front(d){if(!d)return;for(const s of WINS){const w=$(s);w.classList.toggle('front',w===d);w.classList.toggle('back',w!==d&&w.open)}}
+for(const s of WINS){const w=$(s);w.addEventListener('pointerdown',()=>{if(!w.classList.contains('front'))front(w)},true);w.addEventListener('focusin',()=>{if(!w.classList.contains('front'))front(w)});
+  w.addEventListener('close',()=>{w.classList.remove('front','back');const o=WINS.map(x=>$(x)).filter(x=>x.open);if(o.length)front(o[o.length-1])})}
+$('#wRack').onclick=()=>{const d=$('#drack');if(d.open&&isFront(d))d.close();else{openRack();front(d)}};
 $('#rclose').onclick=()=>$('#drack').close();$('#drack').addEventListener('close',()=>$('#wRack').classList.remove('on'));
 const stepLike=(P,cid)=>P.notes.every(n=>n.ch!==cid||(Math.abs(n.s*4-Math.round(n.s*4))<1e-6&&n.l<=.25+1e-6));
 function addOpts(){const own=[...samples.values()].filter(s=>!s.kit);return'<option value="">+ 채널 추가…</option><optgroup label="기본 신스">'+Object.entries(SYN).map(([k,v])=>`<option value="y:${k}">${v}</option>`).join('')+'</optgroup>'+
@@ -1380,8 +1387,8 @@ function openPR(pid,cid){if($('#dchop').open)$('#dchop').close();let P=S.pats[pi
   if(cid==null||!chan(cid))cid=(P.notes[0]&&chan(P.notes[0].ch)?P.notes[0].ch:(S.ch[0]||{}).id);if(cid==null)return toast('먼저 채널 랙에 채널을 추가해 주세요');S.curPat=P.id;renderPatSel();
   const c=chan(cid),ns=P.notes.filter(n=>n.ch===cid);let top=84;if(ns.length){const mx=Math.max(...ns.map(n=>n.p)),mn=Math.min(...ns.map(n=>n.p));top=Math.min(HIP,Math.max(mx+4,mn+18))}else top=Math.min(HIP,(c.root??60)+12);
   PR={pid:P.id,ch:cid,top,sx:0,pxb:0,len:c.shot?.25:1,sel:new Set(),drag:null,box:null,clip:null};$('#prname').textContent=P.name;if(!$('#prsnap').dataset.set){$('#prsnap').value='0.25';$('#prsnap').dataset.set=1}
-  $('#prroot').innerHTML=[...Array(73).keys()].map(i=>`<option value="${i+24}">${nName(i+24)}</option>`).reverse().join('');prInstUI();const d=$('#dpr');if(!d.open)d.show();$('#wPR').classList.add('on');requestAnimationFrame(()=>drawPR())}
-$('#wPR').onclick=()=>{const d=$('#dpr');if(d.open)d.close();else openPR(S.curPat,PR?PR.ch:null)};
+  $('#prroot').innerHTML=[...Array(73).keys()].map(i=>`<option value="${i+24}">${nName(i+24)}</option>`).reverse().join('');prInstUI();const d=$('#dpr');if(!d.open)d.show();front(d);$('#wPR').classList.add('on');requestAnimationFrame(()=>drawPR())}
+$('#wPR').onclick=()=>{const d=$('#dpr');if(d.open&&isFront(d))d.close();else if(d.open)front(d);else openPR(S.curPat,PR?PR.ch:null)};
 const prSnap=()=>+$('#prsnap').value||0,prQ=(b,fl)=>{const q=prSnap();if(!q)return Math.max(0,b);return Math.max(0,(fl?Math.floor:Math.round)(b/q+1e-6)*q)};
 function drawPR(){const P=prP(),C=prC();if(!P||!C||!prc.clientWidth)return;$('#prname').textContent=P.name;const W=prc.clientWidth,H=prc.clientHeight,beats=P.bars*4,d=devicePixelRatio||1;if(!PR.zoom)PR.pxb=Math.max(8,(W-KW)/beats);
   if(prc.width!==Math.round(W*d)||prc.height!==Math.round(H*d)){prc.width=Math.round(W*d);prc.height=Math.round(H*d)}
@@ -1434,7 +1441,7 @@ prc.addEventListener('wheel',e=>{if(!PR)return;e.preventDefault();const P=prP();
   else{const rows=Math.floor(GH()/RH);PR.top=Math.min(HIP,Math.max(Math.min(HIP,LOP+rows-1),PR.top-Math.sign(e.deltaY)*Math.max(1,Math.round(Math.abs(e.deltaY)/RH))))}drawPR()},{passive:false});
 function prPaste(L){const P=prP(),max=P.bars*4;if(!L||!L.length)return;const s0=Math.min(...L.map(n=>n.s)),span=Math.max(...L.map(n=>n.s+n.l))-s0,at=PR.pasteAt??(s0+span);if(at>=max)return toast('패턴 끝이라 더 붙일 자리가 없어요. 길이를 늘려 주세요');
   push();const ids=[];for(const n of L){const s=at+n.s-s0;if(s>=max)continue;const m={...n,id:uid(),ch:PR.ch,s,l:Math.min(n.l,max-s)};P.notes.push(m);ids.push(m.id)}PR.sel=new Set(ids);PR.pasteAt=at+span;prChanged()}
-function prKey(e){if(!$('#dpr').open||!PR||e.target.matches('input,select'))return false;const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
+function prKey(e){if(!$('#dpr').open||!PR||$('#dpr').classList.contains('back')||e.target.matches('input,select'))return false;const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
   if(k==='Delete'||k==='Backspace'){if(!PR.sel.size)return false;e.preventDefault();push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged();return true}
   if(mod&&kl==='a'){e.preventDefault();PR.sel=new Set(myNotes().map(n=>n.id));drawPR();return true}
   if(mod&&kl==='c'){if(!PR.sel.size)return false;e.preventDefault();PR.clip=selN().map(n=>({...n}));PR.pasteAt=null;toast(`음표 ${PR.clip.length}개 복사`);return true}
