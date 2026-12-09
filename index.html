@@ -120,6 +120,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .kp{height:28px;font-size:12px;padding:0 8px;max-width:170px;overflow:hidden;text-overflow:ellipsis}.kp.hit{background:var(--acc);border-color:var(--acc);color:#fff}
 .mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:128px}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
 .chop.front{z-index:7}.chop.back{z-index:6;box-shadow:0 10px 30px #0004}.chop.back .wh,.chop.back .ch-h{opacity:.7}
+#dpr .seg button:disabled{opacity:.4;cursor:default}
 .barsin{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--btn);overflow:hidden}.barsin button{border:0;border-radius:0;height:34px;min-width:30px;padding:0 8px;background:none}.prsx{width:100%;margin:6px 0 0}.barsin button{font-size:16px}.barsin input{width:54px;height:34px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:center;font-weight:600;background:none;-moz-appearance:textfield}.barsin input::-webkit-inner-spin-button{display:none}.barsin>span{padding:0 10px 0 6px;color:var(--mute);font-size:13px}
 .rack{inset:64px auto auto 210px;width:min(1040px,calc(100vw - 220px));max-height:62vh;margin:0}
 .wh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;cursor:move;padding:0 40px 10px 0;border-bottom:1px solid var(--line);margin-bottom:8px;position:relative}.wh>b{font-size:16px}.wh #rclose{position:absolute;top:0;right:0}
@@ -390,10 +391,11 @@ dialog{max-height:92dvh;overflow:auto}
           <div class="seg"><button id="prPitch" aria-pressed="true" title="건반 높이에 따라 음높이가 바뀌어요">음높이 따라</button><button id="prShot" aria-pressed="false" title="어느 건반이든 원래 소리 그대로, 끝까지 울려요 (드럼용)">원샷</button></div></div></div></div>
     <label class="f">길이 <span class="barsin"><button data-bd="-1" aria-label="한 마디 줄이기">−</button><input id="prbars" type="number" min="1" max="128" step="1" inputmode="numeric" aria-label="패턴 길이(마디)"><button data-bd="1" aria-label="한 마디 늘리기">+</button><span>마디</span></span></label>
     <label class="f">격자 <select id="prsnap"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option><option value="0">자유</option></select></label>
+    <div class="seg" role="group" aria-label="고른 음표"><button id="prcopy" title="복사 (⌘C)">복사</button><button id="prpaste" title="붙여넣기 (⌘V)">붙여넣기</button><button id="prdup" title="바로 뒤에 복제 (⌘D)">복제</button><button id="prdel" title="지우기 (Delete)">지우기</button></div><span id="prselinfo" class="meta"></span>
     <button id="prclear">이 채널 음표 지우기</button>
   </div>
   <div class="prw"><canvas id="prcv"></canvas></div><input id="prsx" class="prsx" type="range" min="0" max="0" step="0.25" value="0" aria-label="피아노롤 가로 이동" hidden>
-  <p class="sub">빈 칸을 클릭하면 음표가 생겨요. 끌면 옮겨지고, 오른쪽 끝을 끌면 길이가, 맨 아래 막대를 끌면 세기가 바뀌어요. 더블클릭하면 지워지고, ⌘(Ctrl)를 누른 채 끌면 여러 개를 고를 수 있어요. 흐린 음표는 같은 패턴의 다른 채널이에요.</p>
+  <p class="sub">빈 칸을 클릭하면 음표가 생기고, <b>빈 곳을 끌면 상자로 여러 개를 골라요</b>. 고른 음표는 끌어서 옮기고, 복사·붙여넣기하면 바로 뒤에 이어 붙어요(또 붙이면 계속 이어서). 오른쪽 끝을 끌면 길이, 맨 아래 막대는 세기. 더블클릭하면 지워져요. 흐린 음표는 같은 패턴의 다른 채널이에요.</p>
 </dialog>
 <dialog id="drack" class="chop win rack" aria-label="채널 랙">
   <div class="wh"><b>채널 랙</b><select id="rpat" aria-label="편집할 패턴"></select><button id="rpnew" title="새 패턴">+ 새 패턴</button><button id="rpdup" title="이 패턴 복제">복제</button>
@@ -1397,7 +1399,7 @@ function openPR(pid,cid){if($('#dchop').open)$('#dchop').close();let P=S.pats[pi
   $('#prroot').innerHTML=[...Array(73).keys()].map(i=>`<option value="${i+24}">${nName(i+24)}</option>`).reverse().join('');prInstUI();const d=$('#dpr');if(!d.open)d.show();front(d);$('#wPR').classList.add('on');requestAnimationFrame(()=>drawPR())}
 $('#wPR').onclick=()=>{const d=$('#dpr');if(d.open&&isFront(d))d.close();else if(d.open)front(d);else openPR(S.curPat,PR?PR.ch:null)};
 const prSnap=()=>+$('#prsnap').value||0,prQ=(b,fl)=>{const q=prSnap();if(!q)return Math.max(0,b);return Math.max(0,(fl?Math.floor:Math.round)(b/q+1e-6)*q)};
-function drawPR(){const P=prP(),C=prC();if(!P||!C||!prc.clientWidth)return;barsUI();$('#prname').textContent=P.name;const W=prc.clientWidth,H=prc.clientHeight,beats=P.bars*4,d=devicePixelRatio||1;if(!PR.zoom)PR.pxb=Math.max(8,(W-KW)/(Math.min(beats,32)+4));{const vis=(W-KW)/PR.pxb,mx=Math.max(0,beats+4-vis),sb=$('#prsx');PR.sx=Math.min(PR.sx,mx);sb.hidden=mx<=0;sb.max=mx;if(document.activeElement!==sb)sb.value=PR.sx}
+function drawPR(){const P=prP(),C=prC();if(!P||!C||!prc.clientWidth)return;barsUI();{const k=myNotes().filter(n=>PR.sel.has(n.id)).length;$('#prcopy').disabled=$('#prdup').disabled=$('#prdel').disabled=!k;$('#prpaste').disabled=!PRCLIP;$('#prselinfo').textContent=k?`${k}개 고름`:PRCLIP?`복사해 둔 음표 ${PRCLIP.length}개`:''}$('#prname').textContent=P.name;const W=prc.clientWidth,H=prc.clientHeight,beats=P.bars*4,d=devicePixelRatio||1;if(!PR.zoom)PR.pxb=Math.max(8,(W-KW)/(Math.min(beats,32)+4));{const vis=(W-KW)/PR.pxb,mx=Math.max(0,beats+4-vis),sb=$('#prsx');PR.sx=Math.min(PR.sx,mx);sb.hidden=mx<=0;sb.max=mx;if(document.activeElement!==sb)sb.value=PR.sx}
   if(prc.width!==Math.round(W*d)||prc.height!==Math.round(H*d)){prc.width=Math.round(W*d);prc.height=Math.round(H*d)}
   const g3=pg2;g3.setTransform(d,0,0,d,0,0);const gh=H-VL,X=b=>KW+(b-PR.sx)*PR.pxb,rows=Math.ceil(gh/RH)+1,lane=css('--lane'),lane2=css('--lane2'),ln=css('--line'),ink=css('--ink'),mu=css('--mute'),acc=css('--acc'),tc=C.color,sm=instSample(C),root=C.root??60;
   g3.fillStyle=lane;g3.fillRect(0,0,W,H);g3.save();g3.beginPath();g3.rect(0,0,W,gh);g3.clip();
@@ -1428,12 +1430,16 @@ prc.addEventListener('pointerdown',e=>{if(!PR)return;const pt=prPt(e),P=prP();pr
   if(pt.p<LOP||pt.p>HIP)return;if(pt.x<KW){prSound(pt.p);return}const h=prHit(pt);
   if(e.button===2){if(h){push();P.notes=P.notes.filter(n=>n!==h.n);PR.sel.delete(h.n.id);prChanged()}return}
   if(!h&&(e.metaKey||e.ctrlKey)){PR.drag={mode:'box',base:e.shiftKey?new Set(PR.sel):new Set()};PR.box={x0:pt.x,y0:pt.y,x1:pt.x,y1:pt.y};return}
+  if(!h){PR.drag={mode:'pend',pt,base:e.shiftKey?new Set(PR.sel):new Set()};return}
   push();let n;if(h){n=h.n;if(e.shiftKey){PR.sel.has(n.id)?PR.sel.delete(n.id):PR.sel.add(n.id)}else if(!PR.sel.has(n.id))PR.sel=new Set([n.id])}
   else{if(pt.b>P.bars*4){if(pt.b>P.bars*4+4||P.bars>=128){U.pop();PR.sel=new Set();drawPR();return}applyBars(P,Math.min(128,Math.ceil((pt.b+1e-6)/4)))}n={id:uid(),ch:PR.ch,p:pt.p,s:prQ(pt.b,true),l:PR.len,v:.8};if(n.s+n.l>P.bars*4)n.l=Math.max(prSnap()||.125,P.bars*4-n.s);P.notes.push(n);PR.sel=new Set([n.id]);PR.made=true}
   prSound(n.p,Math.min(.6,n.l*beat()));const grp=myNotes().filter(x=>PR.sel.has(x.id)).map(x=>({x,s:x.s,p:x.p}));PR.drag={mode:h&&h.edge?'len':'move',n,b0:pt.b,p0:pt.p,l0:n.l,s0:n.s,grp,moved:!h};drawPR()});
 function prVel(pt){const n=prVelNote(pt);if(!n)return;const v=Math.max(.05,Math.min(1,(GH()+VL-4-pt.y)/(VL-12))),L=PR.sel.has(n.id)&&PR.sel.size>1?myNotes().filter(x=>PR.sel.has(x.id)):[n];for(const x of L)x.v=Math.round(v*100)/100;PR.drag.moved=true;drawPR()}
+function prCreate(pt){const P=prP();push();if(pt.b>P.bars*4){if(pt.b>P.bars*4+4||P.bars>=128){U.pop();PR.sel=new Set();drawPR();return}applyBars(P,Math.min(128,Math.ceil((pt.b+1e-6)/4)))}
+  const n={id:uid(),ch:PR.ch,p:pt.p,s:prQ(pt.b,true),l:PR.len,v:.8};if(n.s+n.l>P.bars*4)n.l=Math.max(prSnap()||.125,P.bars*4-n.s);P.notes.push(n);PR.sel=new Set([n.id]);PR.pasteAt=null;prSound(n.p,Math.min(.6,n.l*beat()));prChanged();if(S.playing)restart()}
 prc.addEventListener('pointermove',e=>{if(!PR)return;const pt=prPt(e),D=PR.drag;
   if(!D||!e.buttons){if(D)prUp();const h=pt.x>KW?prHit(pt):null;prc.style.cursor=pt.lane?(pt.x>KW&&prVelNote(pt)?'ns-resize':'default'):pt.x<KW?'pointer':h?(h.edge?'ew-resize':'grab'):'crosshair';return}
+  if(D.mode==='pend'){if(Math.hypot(pt.x-D.pt.x,pt.y-D.pt.y)<5)return;D.mode='box';PR.box={x0:D.pt.x,y0:D.pt.y,x1:pt.x,y1:pt.y}}
   const P=prP(),max=P.bars*4,q=prSnap()||.0625;if(D.mode==='vel')return prVel(pt);
   if(D.mode==='box'){Object.assign(PR.box,{x1:pt.x,y1:Math.min(pt.y,GH())});const b=PR.box,b0=Math.min(b.x0,b.x1),b1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);PR.sel=new Set(D.base);
     for(const n of myNotes()){const x=KW+(n.s-PR.sx)*PR.pxb,w=n.l*PR.pxb,y=(PR.top-n.p)*RH;if(x<b1&&x+w>b0&&y<y1&&y+RH>y0)PR.sel.add(n.id)}drawPR();return}
@@ -1441,20 +1447,21 @@ prc.addEventListener('pointermove',e=>{if(!PR)return;const pt=prPt(e),D=PR.drag;
   else{let db=prQ(D.s0+(pt.b-D.b0))-D.s0,dp=pt.lane?0:pt.p-D.p0;const mn=Math.min(...D.grp.map(g2=>g2.s)),mxe=Math.max(...D.grp.map(g2=>g2.s+g2.x.l)),lo=Math.min(...D.grp.map(g2=>g2.p)),hi=Math.max(...D.grp.map(g2=>g2.p));
     db=Math.max(-mn,Math.min(max-mxe,db));dp=Math.max(LOP-lo,Math.min(HIP-hi,dp));if(db||dp)D.moved=true;const pc=D.n.p;for(const g2 of D.grp){g2.x.s=g2.s+db;g2.x.p=g2.p+dp}if(D.n.p!==pc)prSound(D.n.p,.2)}
   drawPR();draw()});
-function prUp(){const D=PR&&PR.drag;if(!D)return;PR.drag=null;if(D.mode==='box'){PR.box=null;drawPR();return}if(!D.moved&&!PR.made)U.pop();PR.made=false;prChanged();if(S.playing)restart()}
+function prUp(){const D=PR&&PR.drag;if(!D)return;PR.drag=null;if(D.mode==='pend')return prCreate(D.pt);if(D.mode==='box'){PR.box=null;PR.pasteAt=null;drawPR();return}if(!D.moved&&!PR.made)U.pop();PR.made=false;prChanged();if(S.playing)restart()}
 prc.addEventListener('pointerup',prUp);prc.addEventListener('lostpointercapture',prUp);
 prc.addEventListener('dblclick',e=>{const pt=prPt(e),h=pt.x>KW&&prHit(pt);if(!h)return;const P=prP();push();P.notes=P.notes.filter(n=>n!==h.n);PR.sel.delete(h.n.id);prChanged()});
 prc.addEventListener('wheel',e=>{if(!PR)return;e.preventDefault();const P=prP();if(e.ctrlKey||e.metaKey){const pt=prPt(e);PR.zoom=1;PR.pxb=Math.max(6,Math.min(400,PR.pxb*Math.exp(-e.deltaY*.002)));PR.sx=Math.max(0,pt.b-(pt.x-KW)/PR.pxb)}
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))PR.sx=Math.max(0,Math.min(P.bars*4,PR.sx+(e.deltaX||e.deltaY)/PR.pxb));
   else{const rows=Math.floor(GH()/RH);PR.top=Math.min(HIP,Math.max(Math.min(HIP,LOP+rows-1),PR.top-Math.sign(e.deltaY)*Math.max(1,Math.round(Math.abs(e.deltaY)/RH))))}drawPR()},{passive:false});
+let PRCLIP=null;
 function prPaste(L){const P=prP(),max=P.bars*4;if(!L||!L.length)return;const s0=Math.min(...L.map(n=>n.s)),span=Math.max(...L.map(n=>n.s+n.l))-s0,at=PR.pasteAt??(s0+span);if(at>=max)return toast('패턴 끝이라 더 붙일 자리가 없어요. 길이를 늘려 주세요');
   push();const ids=[];for(const n of L){const s=at+n.s-s0;if(s>=max)continue;const m={...n,id:uid(),ch:PR.ch,s,l:Math.min(n.l,max-s)};P.notes.push(m);ids.push(m.id)}PR.sel=new Set(ids);PR.pasteAt=at+span;prChanged()}
 function prKey(e){if(!$('#dpr').open||!PR||$('#dpr').classList.contains('back')||e.target.matches('input,select'))return false;const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
   if(k==='Delete'||k==='Backspace'){if(!PR.sel.size)return false;e.preventDefault();push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged();return true}
   if(mod&&kl==='a'){e.preventDefault();PR.sel=new Set(myNotes().map(n=>n.id));drawPR();return true}
-  if(mod&&kl==='c'){if(!PR.sel.size)return false;e.preventDefault();PR.clip=selN().map(n=>({...n}));PR.pasteAt=null;toast(`음표 ${PR.clip.length}개 복사`);return true}
-  if(mod&&kl==='x'){if(!PR.sel.size)return false;e.preventDefault();PR.clip=selN().map(n=>({...n}));PR.pasteAt=null;push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged();return true}
-  if(mod&&kl==='v'){if(!PR.clip)return false;e.preventDefault();prPaste(PR.clip);return true}
+  if(mod&&kl==='c'){if(!PR.sel.size)return false;e.preventDefault();prCopy();return true}
+  if(mod&&kl==='x'){if(!PR.sel.size)return false;e.preventDefault();PRCLIP=selN().map(n=>({...n}));PR.pasteAt=null;toast(`음표 ${PRCLIP.length}개 잘라냄`);push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged();return true}
+  if(mod&&kl==='v'){if(!PRCLIP)return false;e.preventDefault();prPaste(PRCLIP);return true}
   if(mod&&kl==='d'){if(!PR.sel.size)return false;e.preventDefault();PR.pasteAt=null;prPaste(selN());return true}
   if((k==='ArrowUp'||k==='ArrowDown')&&PR.sel.size){e.preventDefault();const d=(k==='ArrowUp'?1:-1)*(e.shiftKey?12:1),L=selN();if(L.every(n=>n.p+d>=LOP&&n.p+d<=HIP)){push();L.forEach(n=>n.p+=d);prSound(L[0].p,.25);prChanged()}return true}
   if((k==='ArrowLeft'||k==='ArrowRight')&&PR.sel.size){e.preventDefault();const q=prSnap()||.25,d=k==='ArrowRight'?q:-q,L=selN();if(L.every(n=>n.s+d>=0&&n.s+n.l+d<=P.bars*4+1e-6)){push();L.forEach(n=>n.s+=d);prChanged()}return true}
@@ -1464,6 +1471,10 @@ $('#prinst').onchange=e=>{const c=prC();if(!c)return;push();const v=e.target.val
 $('#prroot').onchange=e=>{const c=prC();if(!c)return;push();c.root=+e.target.value;prInstUI();drawPR();prSound(c.root,.5)};
 $('#prPitch').onclick=()=>{const c=prC();if(!c||!c.shot)return;push();c.shot=false;prInstUI();drawPR()};$('#prShot').onclick=()=>{const c=prC();if(!c||c.shot)return;push();c.shot=true;prInstUI();drawPR()};
 $('#prsnap').onchange=()=>drawPR();
+function prCopy(){const L=myNotes().filter(n=>PR.sel.has(n.id));if(!L.length)return toast('먼저 음표를 골라 주세요. 빈 곳을 끌면 상자로 골라져요');PRCLIP=L.map(n=>({...n}));PR.pasteAt=null;toast(`음표 ${L.length}개 복사 · 붙여넣기하면 바로 뒤에 이어 붙어요`);drawPR()}
+$('#prcopy').onclick=()=>PR&&prCopy();$('#prpaste').onclick=()=>{if(!PR)return;if(!PRCLIP)return toast('먼저 음표를 복사해 주세요');prPaste(PRCLIP)};
+$('#prdup').onclick=()=>{if(!PR||!PR.sel.size)return;PR.pasteAt=null;prPaste(myNotes().filter(n=>PR.sel.has(n.id)))};
+$('#prdel').onclick=()=>{if(!PR||!PR.sel.size)return;const P=prP();push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged()};
 $('#prclear').onclick=()=>{const P=prP();if(!P||!myNotes().length)return;push();P.notes=P.notes.filter(n=>n.ch!==PR.ch);PR.sel=new Set();prChanged();toast('이 채널의 음표를 지웠어요 (⌘Z로 되돌리기)')};
 $('#prsx').addEventListener('input',e=>{if(!PR)return;PR.sx=+e.target.value;drawPR()});
 $('#prclose').onclick=()=>$('#dpr').close();$('#dpr').addEventListener('close',()=>{PR=null;$('#wPR').classList.remove('on')});
