@@ -1121,13 +1121,16 @@ const CHC=['#f2a33a','#4f8cff','#1fb0a0','#e05a8a','#b765e0','#ff6b4a','#d9a21f'
 const chan=id=>S.ch.find(c=>c.id===id);
 const curPat=()=>S.pats[S.curPat]||null;
 /* 악기 소리: 기본 신스 4종 + 샘플(기준음에서 원래 높이, 원샷이면 늘 원래 소리 그대로 끝까지) */
+/* 샘플 악기 높은 음: 재생 속도만 올리면 샘플이 그만큼 짧아져 뚝 끊기므로, 길이는 그대로 두고 음만 올린 버퍼를 만들어 둠(음마다 한 번, 캐시) */
+const PB=new WeakMap();
+function pitchedBuf(buf,semi){let m=PB.get(buf);if(!m)PB.set(buf,m=new Map());const k=Math.round(semi*100);let r=m.get(k);if(!r){const p=Math.pow(2,semi/12);r=resampleHQ(stretch(buf,p),p);m.set(k,r)}return r}
 function voice(c,dest,t,dur,midi,vel,X){const inst=typeof X==='string'?X:(X&&X.inst)||'piano',root=X&&X.root!=null?X.root:60,shot=!!(X&&X.shot);
   const f=440*Math.pow(2,(midi-69)/12),out=[],g=c.createGain(),A=vel*.32;g.connect(dest);t=Math.max(t,0);dur=Math.max(.03,dur);
   const osc=(type,fr,det=0,amp=1,to=g)=>{const o=c.createOscillator();o.type=type;o.frequency.value=fr;o.detune.value=det;if(amp!==1){const a=c.createGain();a.gain.value=amp;o.connect(a);a.connect(to)}else o.connect(to);o.start(t);out.push(o);return o};
   const lp=(fr,q=.7)=>{const b=c.createBiquadFilter();b.type='lowpass';b.frequency.value=fr;b.Q.value=q;b.connect(g);return b};
   g.gain.setValueAtTime(0,t);let rel=.08;
   const smp=typeof inst==='string'&&inst.startsWith('s:')?samples.get(+inst.slice(2)):null;
-  if(smp){const n=c.createBufferSource(),rate=shot?1:Math.pow(2,(midi-root)/12);n.buffer=smp.buf;n.playbackRate.value=rate;n.connect(g);n.start(t);out.push(n);g.gain.linearRampToValueAtTime(vel,t+.002);
+  if(smp){const n=c.createBufferSource();let rate=shot?1:Math.pow(2,(midi-root)/12),bb=smp.buf;if(rate>1.0001){bb=pitchedBuf(smp.buf,midi-root);rate=1}n.buffer=bb;n.playbackRate.value=rate;n.connect(g);n.start(t);out.push(n);g.gain.linearRampToValueAtTime(vel,t+.002);
     if(shot){n.stop(t+smp.buf.duration+.02);return out}g.gain.setValueAtTime(vel,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.03);n.stop(t+dur+.05);return out}
   if(inst==='synth')return synVoice(c,g,t,dur,midi,vel,{...SYD,...(X&&X.syn||{})},out);
   if(inst==='bass'){const F=lp(700,4);F.frequency.setValueAtTime(2600,t);F.frequency.exponentialRampToValueAtTime(600,t+.18);osc('sawtooth',f,0,.8,F);osc('sine',f,0,.9);g.gain.linearRampToValueAtTime(A*1.4,t+.005);g.gain.setValueAtTime(A*1.4,t+dur);rel=.06}
@@ -1221,7 +1224,11 @@ function addOpts(){const own=[...samples.values()].filter(s=>!s.kit);return'<opt
   Object.values(S.kits).map(K=>`<optgroup label="키트: ${esc(K.name)}"><option value="K:${K.id}">▸ ${esc(K.name)} 통째로 (${K.pads.length}개)</option>`+K.pads.map(p=>{const s=samples.get(p.sid);return s?`<option value="s:${s.id}">${esc(catName(p.cat))} · ${esc(s.name)}</option>`:''}).join('')+'</optgroup>').join('')+
   (Object.keys(S.kits).length?'':'<option value="B">▸ 기본 드럼 키트 만들기</option>')+PACKS.filter(p=>!packKit(p.id)).map(p=>`<option value="P:${p.id}">▸ 내장: ${esc(p.name)} (${p.files.length}개)</option>`).join('')}
 function knob(k,v,title){return`<span class="knob" data-k="${k}" style="--v:${v}" title="${title}" role="slider" aria-label="${title}" tabindex="0"></span>`}
-function renderRack(){const L=$('#rgrid'),P=curPat();$('#radd').innerHTML=addOpts();
+/* 높은 음 버퍼를 미리 만들어 두기: 재생 중 계산으로 멈칫하지 않게, 한가할 때 하나씩 */
+let warmT=0;function warmPitch(){clearTimeout(warmT);warmT=setTimeout(()=>{const todo=[];for(const P of Object.values(S.pats))for(const n of P.notes){const c=S.ch.find(x=>x.id===n.ch);if(!c||c.shot||!c.inst.startsWith('s:'))continue;const s=samples.get(+c.inst.slice(2)),st=n.p-(c.root??60);
+  if(s&&st>0){const m=PB.get(s.buf);if(!m||!m.has(Math.round(st*100)))todo.push([s.buf,st])}}
+  const step=()=>{const j=todo.shift();if(!j)return;pitchedBuf(j[0],j[1]);warmT=setTimeout(step,15)};step()},400)}
+function renderRack(){warmPitch();const L=$('#rgrid'),P=curPat();$('#radd').innerHTML=addOpts();
   if(!S.ch.length){L.innerHTML='<p class="empty">채널이 없어요. 아래 <b>+ 채널 추가</b>에서 샘플이나 키트를 고르거나, 아래 선반의 샘플 카드를 이 창에 끌어다 놓으세요.</p>';return}
   if(!P){L.innerHTML='<p class="empty">패턴이 없어요. 위의 <b>+</b>를 눌러 새 패턴을 만드세요.</p>';return}
   const steps=P.bars*16,on=new Map();for(const n of P.notes)if(n.s<P.bars*4)on.set(n.ch+':'+Math.round(n.s*4),n);
