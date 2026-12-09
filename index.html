@@ -33,7 +33,7 @@ input[type=range]{accent-color:var(--ink)}
 .io{margin-left:auto}
 #play{min-width:86px;justify-content:center}
 #tap{min-width:84px;justify-content:center;font-variant-numeric:tabular-nums}#tap.hit{transform:scale(.94)}
-#clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;min-width:178px;padding:0 6px}
+#clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;min-width:150px;padding:0 6px}
 #clock small{font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
 .f{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px}
 .z input{width:72px}
@@ -69,6 +69,8 @@ input[type=range]{accent-color:var(--ink)}
 .sn{border:0;background:none;font-weight:600;padding:0;font-size:14px}
 .meta{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .cb{display:flex;flex-wrap:wrap;gap:5px}
+.pcard{position:relative}.pcb{display:grid;grid-template-columns:1fr 1fr;gap:5px}.pcb button{justify-content:center;text-align:center;height:32px;padding:0 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdel{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;border-radius:8px;border:1px solid #e5484d;background:#e5484d;color:#fff;font-size:18px;line-height:1;display:grid;place-items:center}.pdel:hover{background:#c9363b;border-color:#c9363b}
 .cb button{height:30px;padding:0 9px;font-size:13px}
 .cb .x{margin-left:auto;color:var(--mute)}
 .cb .more{height:30px;font-size:13px;padding:0 6px;width:auto;flex:1;min-width:84px}
@@ -118,7 +120,7 @@ select,.txt{height:38px;border:1px solid var(--line);border-radius:8px;backgroun
 .kcard{width:min(600px,92vw);cursor:default}.kh{display:flex;gap:10px;align-items:baseline}.kh b{font-size:15px}
 .kg{display:grid;gap:6px;max-height:190px;overflow:auto;padding-right:4px}.kgrp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.kgrp .meta{min-width:52px}
 .kp{height:28px;font-size:12px;padding:0 8px;max-width:170px;overflow:hidden;text-overflow:ellipsis}.kp.hit{background:var(--acc);border-color:var(--acc);color:#fff}
-.mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:128px}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
+.mode{margin:0}.mode button{height:32px;font-weight:600;font-size:13px}#tpat{max-width:96px;text-overflow:ellipsis}#tpnew{width:36px;padding:0;justify-content:center;font-size:18px;margin-left:-4px}
 .chop.front{z-index:7}.chop.back{z-index:6;box-shadow:0 10px 30px #0004}.chop.back .wh,.chop.back .ch-h{opacity:.7}
 #dpr .seg button:disabled{opacity:.4;cursor:default}
 .barsin{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--btn);overflow:hidden}.barsin button{border:0;border-radius:0;height:34px;min-width:30px;padding:0 8px;background:none}.prsx{width:100%;margin:6px 0 0}.barsin button{font-size:16px}.barsin input{width:54px;height:34px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;text-align:center;font-weight:600;background:none;-moz-appearance:textfield}.barsin input::-webkit-inner-spin-button{display:none}.barsin>span{padding:0 10px 0 6px;color:var(--mute);font-size:13px}
@@ -1322,12 +1324,12 @@ function makePatFromSample(s){push();const c=chanForSample(s,true);if(!curPat())
 let pdT=null;const patsDirty=()=>{clearTimeout(pdT);pdT=setTimeout(()=>{renderPats();renderPatSel()},120)};
 function renderPats(){const ps=Object.values(S.pats);$('#nP').textContent=ps.length||'';const L=$('#pcards');if(L.hidden)return;
   if(!ps.length){L.innerHTML='<p class="empty">아직 패턴이 없어요. <b>+ 빈 패턴</b>을 누르거나 채널 랙에서 스텝을 찍으면 시작돼요.</p>';return}
-  L.innerHTML=ps.map(P=>`<div class="card pcard${P.id===S.curPat?' cur':''}" draggable="true" data-pid="${P.id}" title="클릭해서 한 번 듣기 · 끌어서 플레이리스트에 놓기"><canvas width="460" height="88"></canvas><input class="pn" value="${esc(P.name)}" aria-label="패턴 이름"><div class="meta">${P.bars}마디 · 채널 ${new Set(P.notes.map(n=>n.ch)).size}개 · 음표 ${P.notes.length}개</div><div class="cb"><button data-a="edit" class="mk">채널 랙에서 열기</button><button data-a="put">플레이리스트에</button><button data-a="dup">복제</button><button data-a="del" class="x" aria-label="패턴 삭제" title="삭제">×</button></div></div>`).join('');
+  L.innerHTML=ps.map(P=>`<div class="card pcard${P.id===S.curPat?' cur':''}" draggable="true" data-pid="${P.id}" title="클릭해서 한 번 듣기 · 끌어서 플레이리스트에 놓기"><canvas width="460" height="88"></canvas><input class="pn" value="${esc(P.name)}" aria-label="패턴 이름"><div class="meta">${P.bars}마디 · 채널 ${new Set(P.notes.map(n=>n.ch)).size}개 · 음표 ${P.notes.length}개</div><div class="pcb"><button data-a="edit" class="mk">채널 랙에서 열기</button><button data-a="pr">피아노롤에서 열기</button><button data-a="put">플레이리스트에 놓기</button><button data-a="dup">복제</button></div><button data-a="del" class="pdel" aria-label="패턴 삭제" title="패턴 삭제">×</button></div>`).join('');
   L.querySelectorAll('.pcard').forEach(el=>{const P=S.pats[+el.dataset.pid],c=el.querySelector('canvas'),g3=c.getContext('2d');if(!P||!P.notes.length)return;const rows=[...new Set(P.notes.map(n=>n.ch))],bw=c.width/(P.bars*4),rh=c.height/Math.max(4,rows.length);
     for(const n of P.notes){const ch=chan(n.ch);g3.fillStyle=ch?ch.color:'#888';g3.fillRect(n.s*bw,rows.indexOf(n.ch)*rh+1,Math.max(3,n.l*bw-2),Math.max(3,rh-2))}})}
 let pPrev=null;function pPrevStop(){if(!pPrev)return;for(const n of pPrev.nodes){try{n.stop()}catch(e){}}clearTimeout(pPrev.to);document.querySelectorAll('.pcard.playing').forEach(c=>c.classList.remove('playing'));pPrev=null}
 $('#pcards').addEventListener('click',async e=>{const el=e.target.closest('.pcard');if(!el)return;const P=S.pats[+el.dataset.pid];if(!P)return;const b=e.target.closest('button[data-a]');
-  if(b){const a=b.dataset.a;if(a==='edit'){selectPat(P.id);openRack();renderPats()}if(a==='put')placePat(P.id,S.cur,null);
+  if(b){const a=b.dataset.a;if(a==='edit'){selectPat(P.id);openRack();renderPats()}if(a==='put')placePat(P.id,S.cur,null);if(a==='pr'){selectPat(P.id);const ch=P.notes.length?P.notes[0].ch:(PR&&S.ch.some(c=>c.id===PR.ch)?PR.ch:(S.ch[0]||{}).id);openPR(P.id,ch);renderPats()}
     if(a==='dup'){push();const Q=JSON.parse(JSON.stringify(P));Q.id=uid();Q.name=P.name+' 복사';Q.notes.forEach(n=>n.id=uid());S.pats[Q.id]=Q;renderPats();renderPatSel();toast(`"${Q.name}" (따로 고쳐져요)`)}
     if(a==='del'){push();const n=S.clips.filter(c=>c.pid===P.id).length;S.clips=S.clips.filter(c=>c.pid!==P.id);delete S.pats[P.id];if(S.curPat===P.id)S.curPat=(Object.values(S.pats)[0]||{}).id??null;if(PR&&PR.pid===P.id)$('#dpr').close();renderPats();renderPatSel();renderRack();restart();toast(`"${P.name}" 삭제${n?` (플레이리스트 ${n}개 포함)`:''} · ⌘Z로 되돌리기`)}return}
   if(e.target.closest('input'))return;const same=pPrev&&pPrev.pid===P.id;pPrevStop();if(same||!P.notes.length)return;try{await ctx.resume()}catch(er){}
