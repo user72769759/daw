@@ -667,7 +667,7 @@ cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();cons
 function setZoom(p,t,mx){S.pps=Math.min(800,Math.max(4,p));S.sx=Math.max(0,t-mx/S.pps);$('#zoom').value=Math.log(S.pps);draw()}
 cv.addEventListener('dragover',e=>e.preventDefault());
 cv.addEventListener('drop',e=>{const pid=+e.dataTransfer.getData('text/x-pattern');if(pid&&S.pats[pid]){e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);let ti=Math.floor((my-RUL)/ROW);if(ti>=S.tracks.length){addT=0;ti=newTrackUI(S.pats[pid].name)}placePat(pid,ti,S.sx+mx/S.pps);return}const id=+e.dataTransfer.getData('text/x-sample');if(!id)return;e.preventDefault();e.stopPropagation();const[mx,my]=pos(e);let ti=Math.floor((my-RUL)/ROW);if(ti>=S.tracks.length&&samples.get(id)){addT=0;ti=newTrackUI(samples.get(id).name)}addClip(id,ti,S.sx+mx/S.pps)});
-addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=range]),textarea,select')||document.querySelector('dialog[open]:not(#dchop):not(#dpr):not(#drack)'))return;if(prKey(e)||chopKey(e))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+addEventListener('keydown',e=>{const t=e.target;if(t.matches('input:not([type=range]),textarea')||(t.matches('select')&&!((e.ctrlKey||e.metaKey)&&$('#dpr').open))||document.querySelector('dialog[open]:not(#dchop):not(#dpr):not(#drack)'))return;if(prKey(e)||chopKey(e))return;if(t.matches('select'))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(e.code==='Space'){e.preventDefault();tToggle();setTimeout(()=>requestAnimationFrame(uiTick),120)}
   else if(k==='home')seek(0);
   else if(k==='escape'){S.sel=new Set();draw()}
@@ -1264,7 +1264,7 @@ let paint=null,kdrag=null;
 $('#rgrid').addEventListener('pointerdown',e=>{const row=e.target.closest('.crow');if(!row)return;const c=chan(+row.dataset.c),P=curPat();
   if(e.target.closest('.led')){push();c.mute=!c.mute;row.classList.toggle('muted',c.mute);e.target.closest('.led').setAttribute('aria-pressed',!c.mute);return}
   const kn=e.target.closest('.knob');if(kn){e.preventDefault();push();kn.setPointerCapture(e.pointerId);kdrag={c,k:kn.dataset.k,y:e.clientY,v0:kn.dataset.k==='vol'?c.vol:(c.pan+1)/2,el:kn};return}
-  if(e.target.closest('.cname')){chHit(c);return}
+  if(e.target.closest('.cname')){chHit(c);if($('#dpr').open&&PR&&PR.ch!==c.id){openPR(S.curPat,c.id);front($('#drack'))}return}
   if(e.target.closest('.cprev')){openPR(S.curPat,c.id);return}
   const st=e.target.closest('.st');if(!st)return;e.preventDefault();push();const j=+st.dataset.j;
   if(e.shiftKey){rackSet(c.id,j,true,!st.classList.contains('acc'));chHit(c,1);paint=null}else{const want=!st.classList.contains('on');rackSet(c.id,j,want);if(want)chHit(c);paint={cid:c.id,want,seen:new Set([j])}}
@@ -1455,8 +1455,8 @@ prc.addEventListener('wheel',e=>{if(!PR)return;e.preventDefault();const P=prP();
   else{const rows=Math.floor(GH()/RH);PR.top=Math.min(HIP,Math.max(Math.min(HIP,LOP+rows-1),PR.top-Math.sign(e.deltaY)*Math.max(1,Math.round(Math.abs(e.deltaY)/RH))))}drawPR()},{passive:false});
 let PRCLIP=null;
 function prPaste(L){const P=prP(),max=P.bars*4;if(!L||!L.length)return;const s0=Math.min(...L.map(n=>n.s)),span=Math.max(...L.map(n=>n.s+n.l))-s0,at=PR.pasteAt??(s0+span);if(at>=max)return toast('패턴 끝이라 더 붙일 자리가 없어요. 길이를 늘려 주세요');
-  push();const ids=[];for(const n of L){const s=at+n.s-s0;if(s>=max)continue;const m={...n,id:uid(),ch:PR.ch,s,l:Math.min(n.l,max-s)};P.notes.push(m);ids.push(m.id)}PR.sel=new Set(ids);PR.pasteAt=at+span;prChanged()}
-function prKey(e){if(!$('#dpr').open||!PR||$('#dpr').classList.contains('back')||e.target.matches('input,select'))return false;const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
+  push();const ids=[];for(const n of L){const s=at+n.s-s0;if(s>=max)continue;const m={...n,id:uid(),ch:PR.ch,s,l:Math.min(n.l,max-s)};P.notes.push(m);ids.push(m.id)}PR.sel=new Set(ids);PR.pasteAt=at+span;prChanged();const C=prC();toast(`${C?C.name:''} 채널에 음표 ${ids.length}개 붙여넣음`)}
+function prKey(e){if(!$('#dpr').open||!PR||($('#dpr').classList.contains('back')&&!$('#drack').classList.contains('front'))||e.target.matches('input,textarea')||(e.target.matches('select')&&!(e.ctrlKey||e.metaKey)))return false;const P=prP(),mod=e.ctrlKey||e.metaKey,k=e.key,kl=k.toLowerCase(),selN=()=>myNotes().filter(n=>PR.sel.has(n.id));
   if(k==='Delete'||k==='Backspace'){if(!PR.sel.size)return false;e.preventDefault();push();P.notes=P.notes.filter(n=>!PR.sel.has(n.id));PR.sel=new Set();prChanged();return true}
   if(mod&&kl==='a'){e.preventDefault();PR.sel=new Set(myNotes().map(n=>n.id));drawPR();return true}
   if(mod&&kl==='c'){if(!PR.sel.size)return false;e.preventDefault();prCopy();return true}
@@ -1466,7 +1466,7 @@ function prKey(e){if(!$('#dpr').open||!PR||$('#dpr').classList.contains('back')|
   if((k==='ArrowUp'||k==='ArrowDown')&&PR.sel.size){e.preventDefault();const d=(k==='ArrowUp'?1:-1)*(e.shiftKey?12:1),L=selN();if(L.every(n=>n.p+d>=LOP&&n.p+d<=HIP)){push();L.forEach(n=>n.p+=d);prSound(L[0].p,.25);prChanged()}return true}
   if((k==='ArrowLeft'||k==='ArrowRight')&&PR.sel.size){e.preventDefault();const q=prSnap()||.25,d=k==='ArrowRight'?q:-q,L=selN();if(L.every(n=>n.s+d>=0&&n.s+n.l+d<=P.bars*4+1e-6)){push();L.forEach(n=>n.s+=d);prChanged()}return true}
   if(k==='Escape'&&PR.sel.size){PR.sel=new Set();drawPR();return true}return false}
-$('#prch').onchange=e=>{if(!PR)return;openPR(PR.pid,+e.target.value)};
+$('#prch').onchange=e=>{if(!PR)return;openPR(PR.pid,+e.target.value);e.target.blur()};
 $('#prinst').onchange=e=>{const c=prC();if(!c)return;push();const v=e.target.value;c.inst=v;if(v==='synth'&&!c.syn)c.syn={...SYD};const sm=instSample(c);if(sm){const r=guessRoot(sm);c.root=r??60;c.shot=r==null&&sm.buf.duration<1.5}prInstUI();drawPR();renderRack();prSound(sm&&!c.shot?c.root:60,.5)};
 $('#prroot').onchange=e=>{const c=prC();if(!c)return;push();c.root=+e.target.value;prInstUI();drawPR();prSound(c.root,.5)};
 $('#prPitch').onclick=()=>{const c=prC();if(!c||!c.shot)return;push();c.shot=false;prInstUI();drawPR()};$('#prShot').onclick=()=>{const c=prC();if(!c||c.shot)return;push();c.shot=true;prInstUI();drawPR()};
